@@ -1,0 +1,1156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>SYNDICATE // NETWORK_STRESS_TEST</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap"
+      rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #06080c;
+        --surface: #0d1117;
+        --surface-2: #161b22;
+        --surface-3: #1e242d;
+        --border: rgba(255, 255, 255, 0.06);
+        --border-active: rgba(0, 200, 120, 0.5);
+        --primary: #00c878;
+        --primary-glow: rgba(0, 200, 120, 0.15);
+        --accent: #3d8ef8;
+        --warn: #f0a500;
+        --danger: #f04060;
+        --text: #e8edf5;
+        --text-muted: #4a5568;
+        --text-dim: #8892a4;
+        --mono: "IBM Plex Mono", monospace;
+        --sans: "Space Grotesk", sans-serif;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        display: grid;
+        grid-template-columns: 260px 1fr;
+        grid-template-rows: 56px 1fr;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      /* ══ TOPBAR ══ */
+      .topbar {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        padding: 0 24px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        gap: 16px;
+        position: relative;
+        z-index: 10;
+      }
+
+      .topbar-logo {
+        font-family: var(--mono);
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        color: var(--primary);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .topbar-logo::before {
+        content: "";
+        display: block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--primary);
+        box-shadow: 0 0 10px var(--primary);
+        animation: pulse 2s ease infinite;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+          box-shadow: 0 0 6px var(--primary);
+        }
+        50% {
+          opacity: 0.5;
+          box-shadow: 0 0 18px var(--primary);
+        }
+      }
+
+      .topbar-sep {
+        height: 20px;
+        width: 1px;
+        background: var(--border);
+        margin: 0 4px;
+      }
+
+      .topbar-badge {
+        font-family: var(--mono);
+        font-size: 0.6rem;
+        padding: 3px 8px;
+        border-radius: 4px;
+        letter-spacing: 0.1em;
+        background: var(--surface-3);
+        color: var(--text-dim);
+        border: 1px solid var(--border);
+      }
+
+      .topbar-status {
+        margin-left: auto;
+        font-family: var(--mono);
+        font-size: 0.65rem;
+        color: var(--text-muted);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      #topbarSessionStatus {
+        color: var(--text-dim);
+        transition: color 0.3s;
+      }
+      #topbarSessionStatus.active {
+        color: var(--primary);
+      }
+      #topbarSessionStatus.warning {
+        color: var(--warn);
+      }
+
+      /* ══ SIDEBAR ══ */
+      .sidebar {
+        background: var(--surface);
+        border-right: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .sidebar-section-label {
+        font-family: var(--mono);
+        font-size: 0.6rem;
+        letter-spacing: 0.2em;
+        color: var(--text-muted);
+        padding: 18px 18px 10px;
+        text-transform: uppercase;
+      }
+
+      #endpointHistory {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0 12px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--surface-3) transparent;
+      }
+
+      #endpointHistory::-webkit-scrollbar {
+        width: 4px;
+      }
+      #endpointHistory::-webkit-scrollbar-thumb {
+        background: var(--surface-3);
+        border-radius: 2px;
+      }
+
+      .history-empty {
+        text-align: center;
+        font-family: var(--mono);
+        font-size: 0.65rem;
+        color: var(--text-muted);
+        padding: 40px 20px;
+        line-height: 1.8;
+      }
+
+      .history-card {
+        padding: 10px 12px;
+        border-radius: 8px;
+        margin-bottom: 4px;
+        cursor: pointer;
+        border: 1px solid transparent;
+        transition: all 0.2s;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .history-card:hover {
+        border-color: var(--border-active);
+        background: var(--primary-glow);
+      }
+
+      .history-card-url {
+        font-family: var(--mono);
+        font-size: 0.62rem;
+        color: var(--text-dim);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .history-card-meta {
+        font-family: var(--mono);
+        font-size: 0.55rem;
+        color: var(--text-muted);
+        margin-top: 3px;
+      }
+
+      .history-card-delete {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        opacity: 0;
+        background: none;
+        border: none;
+        color: var(--danger);
+        cursor: pointer;
+        font-size: 0.7rem;
+        padding: 2px 4px;
+        transition: opacity 0.2s;
+      }
+
+      .history-card:hover .history-card-delete {
+        opacity: 1;
+      }
+
+      .sidebar-footer {
+        padding: 12px;
+        border-top: 1px solid var(--border);
+      }
+
+      .sidebar-footer button {
+        width: 100%;
+        padding: 8px;
+        background: none;
+        border: 1px solid var(--border);
+        color: var(--text-muted);
+        border-radius: 6px;
+        font-family: var(--mono);
+        font-size: 0.6rem;
+        letter-spacing: 0.1em;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+
+      .sidebar-footer button:hover {
+        border-color: var(--danger);
+        color: var(--danger);
+        background: rgba(240, 64, 96, 0.05);
+      }
+
+      /* ══ MAIN STAGE ══ */
+      .stage {
+        overflow-y: auto;
+        padding: 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--surface-3) transparent;
+      }
+
+      .stage::-webkit-scrollbar {
+        width: 4px;
+      }
+      .stage::-webkit-scrollbar-thumb {
+        background: var(--surface-3);
+        border-radius: 2px;
+      }
+
+      /* ══ CARDS ══ */
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 24px;
+        transition: border-color 0.3s;
+      }
+
+      .card-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 22px;
+      }
+
+      .card-icon {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+      }
+
+      .card-icon.green {
+        background: rgba(0, 200, 120, 0.12);
+      }
+      .card-icon.blue {
+        background: rgba(61, 142, 248, 0.12);
+      }
+      .card-icon.orange {
+        background: rgba(240, 165, 0, 0.12);
+      }
+
+      .card-title {
+        font-family: var(--mono);
+        font-size: 0.65rem;
+        font-weight: 600;
+        letter-spacing: 0.15em;
+        color: var(--text-dim);
+        text-transform: uppercase;
+      }
+
+      /* ══ FORM CONTROLS ══ */
+      .field {
+        margin-bottom: 20px;
+      }
+      .field:last-child {
+        margin-bottom: 0;
+      }
+
+      .field-label {
+        font-family: var(--mono);
+        font-size: 0.58rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.15em;
+        color: var(--text-muted);
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .field-label .badge {
+        font-size: 0.5rem;
+        padding: 1px 5px;
+        border-radius: 3px;
+        background: rgba(0, 200, 120, 0.1);
+        color: var(--primary);
+        border: 1px solid rgba(0, 200, 120, 0.2);
+      }
+
+      input[type="text"],
+      input[type="number"],
+      textarea,
+      select {
+        width: 100%;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 12px 14px;
+        border-radius: 8px;
+        font-family: var(--mono);
+        font-size: 0.78rem;
+        transition:
+          border-color 0.2s,
+          background 0.2s,
+          box-shadow 0.2s;
+        outline: none;
+        resize: none;
+        appearance: none;
+      }
+
+      input[type="text"]:focus,
+      input[type="number"]:focus,
+      textarea:focus,
+      select:focus {
+        border-color: var(--border-active);
+        background: var(--surface-3);
+        box-shadow: 0 0 0 3px var(--primary-glow);
+      }
+
+      select option {
+        background: var(--surface-2);
+      }
+
+      .url-wrapper {
+        position: relative;
+      }
+
+      .url-method-badge {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        font-family: var(--mono);
+        font-size: 0.55rem;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        color: var(--primary);
+        background: rgba(0, 200, 120, 0.1);
+        border: 1px solid rgba(0, 200, 120, 0.2);
+        padding: 2px 6px;
+        border-radius: 4px;
+      }
+
+      .url-input {
+        padding-left: 60px !important;
+      }
+
+      .two-col {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      .three-col {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 12px;
+      }
+
+      /* ══ STRESS METER ══ */
+      .stress-meter {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 20px;
+      }
+
+      .meter-bar-wrap {
+        flex: 1;
+        height: 4px;
+        background: var(--surface-3);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      .meter-bar {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--primary), var(--accent));
+        border-radius: 2px;
+        transition:
+          width 0.3s,
+          background 0.3s;
+      }
+
+      .meter-bar.hot {
+        background: linear-gradient(90deg, var(--warn), var(--danger));
+      }
+
+      .meter-stats {
+        display: flex;
+        gap: 20px;
+      }
+
+      .meter-stat {
+        text-align: center;
+      }
+      .meter-stat-val {
+        font-family: var(--mono);
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text);
+        line-height: 1;
+      }
+      .meter-stat-key {
+        font-family: var(--mono);
+        font-size: 0.5rem;
+        color: var(--text-muted);
+        letter-spacing: 0.12em;
+        margin-top: 3px;
+      }
+
+      /* ══ BUTTONS ══ */
+      .action-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr 1fr;
+        gap: 10px;
+      }
+
+      .btn {
+        padding: 12px 10px;
+        border: none;
+        border-radius: 8px;
+        font-family: var(--mono);
+        font-weight: 600;
+        font-size: 0.65rem;
+        letter-spacing: 0.1em;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .btn::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: white;
+        opacity: 0;
+        transition: opacity 0.1s;
+      }
+
+      .btn:active::after {
+        opacity: 0.08;
+      }
+
+      .btn-primary {
+        background: var(--primary);
+        color: #000;
+      }
+      .btn-primary:hover {
+        box-shadow: 0 0 18px rgba(0, 200, 120, 0.4);
+      }
+
+      .btn-stress {
+        background: var(--warn);
+        color: #000;
+      }
+      .btn-stress:hover {
+        box-shadow: 0 0 18px rgba(240, 165, 0, 0.4);
+      }
+      .btn-stress.live {
+        background: var(--danger);
+        color: #fff;
+        animation: stress-pulse 1s ease infinite;
+      }
+
+      @keyframes stress-pulse {
+        0%,
+        100% {
+          box-shadow: 0 0 0 0 rgba(240, 64, 96, 0.4);
+        }
+        50% {
+          box-shadow: 0 0 14px rgba(240, 64, 96, 0.6);
+        }
+      }
+
+      .btn-neutral {
+        background: var(--surface-3);
+        color: var(--text-dim);
+        border: 1px solid var(--border);
+      }
+      .btn-neutral:hover {
+        border-color: var(--border-active);
+        color: var(--text);
+      }
+
+      .btn-danger {
+        background: transparent;
+        color: var(--danger);
+        border: 1px solid rgba(240, 64, 96, 0.3);
+      }
+      .btn-danger:hover {
+        background: rgba(240, 64, 96, 0.08);
+        border-color: var(--danger);
+      }
+
+      .btn:disabled {
+        opacity: 0.35;
+        pointer-events: none;
+      }
+
+      /* ══ TELEMETRY ══ */
+      .telemetry-wrap {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .telemetry-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-bottom: none;
+        border-radius: 10px 10px 0 0;
+      }
+
+      .telemetry-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+
+      .d-red {
+        background: #f04060;
+      }
+      .d-yellow {
+        background: #f0a500;
+      }
+      .d-green {
+        background: #00c878;
+      }
+
+      .telemetry-title {
+        font-family: var(--mono);
+        font-size: 0.6rem;
+        color: var(--text-muted);
+        letter-spacing: 0.12em;
+        margin-left: 4px;
+        flex: 1;
+      }
+
+      .telemetry-clear {
+        font-family: var(--mono);
+        font-size: 0.55rem;
+        color: var(--text-muted);
+        background: none;
+        border: none;
+        cursor: pointer;
+        padding: 3px 8px;
+        border-radius: 4px;
+        transition: all 0.2s;
+      }
+
+      .telemetry-clear:hover {
+        background: var(--surface-3);
+        color: var(--text-dim);
+      }
+
+      #telemetry {
+        background: #010204;
+        border: 1px solid var(--border);
+        border-radius: 0 0 10px 10px;
+        padding: 16px;
+        height: 230px;
+        overflow-y: auto;
+        font-family: var(--mono);
+        font-size: 0.73rem;
+        line-height: 1.7;
+        scrollbar-width: thin;
+        scrollbar-color: var(--surface-3) transparent;
+      }
+
+      #telemetry::-webkit-scrollbar {
+        width: 4px;
+      }
+      #telemetry::-webkit-scrollbar-thumb {
+        background: var(--surface-3);
+      }
+
+      .t-line {
+        display: flex;
+        gap: 10px;
+      }
+      .t-ts {
+        color: var(--text-muted);
+        min-width: 70px;
+      }
+      .t-lvl {
+        min-width: 50px;
+        font-weight: 600;
+      }
+
+      .t-info .t-lvl {
+        color: #4a7ab5;
+      }
+      .t-success .t-lvl {
+        color: var(--primary);
+      }
+      .t-success .t-msg {
+        color: rgba(0, 200, 120, 0.7);
+      }
+      .t-warning .t-lvl {
+        color: var(--warn);
+      }
+      .t-warning .t-msg {
+        color: rgba(240, 165, 0, 0.7);
+      }
+      .t-error .t-lvl {
+        color: var(--danger);
+      }
+      .t-error .t-msg {
+        color: rgba(240, 64, 96, 0.7);
+      }
+
+      /* ══ CONFIRM MODAL ══ */
+      .modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.7);
+        z-index: 100;
+        align-items: center;
+        justify-content: center;
+        backdrop-filter: blur(4px);
+      }
+
+      .modal-overlay.open {
+        display: flex;
+      }
+
+      .modal {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 28px;
+        width: 360px;
+        animation: modal-in 0.2s ease;
+      }
+
+      @keyframes modal-in {
+        from {
+          transform: scale(0.95);
+          opacity: 0;
+        }
+        to {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+
+      .modal-title {
+        font-family: var(--mono);
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.15em;
+        color: var(--danger);
+        margin-bottom: 10px;
+      }
+
+      .modal-body {
+        font-size: 0.82rem;
+        color: var(--text-dim);
+        line-height: 1.6;
+        margin-bottom: 22px;
+      }
+
+      .modal-url {
+        font-family: var(--mono);
+        font-size: 0.68rem;
+        color: var(--text);
+        background: var(--surface-2);
+        padding: 8px 12px;
+        border-radius: 6px;
+        margin-top: 8px;
+        overflow-wrap: break-word;
+      }
+
+      .modal-actions {
+        display: flex;
+        gap: 10px;
+      }
+
+      /* Scrollbar global */
+      .stage::-webkit-scrollbar {
+        width: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ══ TOPBAR ══ -->
+    <div class="topbar">
+      <div class="topbar-logo">SYNDICATE</div>
+      <div class="topbar-sep"></div>
+      <span class="topbar-badge">NETWORK_STRESS_TEST</span>
+      <span class="topbar-badge">v2.0</span>
+      <div class="topbar-status">
+        SESSION &nbsp;<span id="topbarSessionStatus">IDLE</span>
+      </div>
+    </div>
+
+    <!-- ══ SIDEBAR ══ -->
+    <div class="sidebar">
+      <div class="sidebar-section-label">Endpoint Recon</div>
+      <div id="endpointHistory">
+        <div class="history-empty" id="historyEmpty">
+          No endpoints logged.<br />Enter a URL to begin.
+        </div>
+      </div>
+      <div class="sidebar-footer">
+        <button onclick="clearHistory()">⌫ &nbsp; WIPE LOCAL DB</button>
+      </div>
+    </div>
+
+    <!-- ══ MAIN STAGE ══ -->
+    <div class="stage">
+      <!-- Target Config -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon green">🎯</div>
+          <span class="card-title">Target Configuration</span>
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            Destination Endpoint
+            <span class="badge">POST</span>
+          </div>
+          <div class="url-wrapper">
+            <span class="url-method-badge">URL</span>
+            <input
+              type="text"
+              id="target"
+              class="url-input"
+              placeholder="https://hooks.example.com/..."
+              oninput="dbPush(this.value)" />
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="field">
+            <div class="field-label">Traffic Preset</div>
+            <select id="packetType" onchange="loadPacket()">
+              <option value="">— Custom Body —</option>
+              <option value="RECON">Network Handshake</option>
+              <option value="DATA">Payload Delivery</option>
+              <option value="END">Connection Termination</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-label">Request Interval (ms)</div>
+            <input type="number" id="latency" value="1000" min="50" />
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">Request Body</div>
+          <textarea id="body" rows="4">
+{ "status": "INIT", "sequence": 0 }</textarea
+          >
+        </div>
+      </div>
+
+      <!-- Stress Stats -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon orange">📡</div>
+          <span class="card-title">Session Telemetry</span>
+        </div>
+
+        <div class="stress-meter">
+          <div class="meter-bar-wrap">
+            <div class="meter-bar" id="meterBar"></div>
+          </div>
+          <div class="meter-stats">
+            <div class="meter-stat">
+              <div class="meter-stat-val" id="statSent">0</div>
+              <div class="meter-stat-key">SENT</div>
+            </div>
+            <div class="meter-stat">
+              <div class="meter-stat-val" id="statOk">0</div>
+              <div class="meter-stat-key">OK</div>
+            </div>
+            <div class="meter-stat">
+              <div class="meter-stat-val" id="statFail">0</div>
+              <div class="meter-stat-key">FAIL</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button class="btn btn-primary" onclick="dispatch('POST')">
+            ▶ &nbsp; Single Fire
+          </button>
+          <button
+            class="btn btn-stress"
+            id="stressBtn"
+            onclick="toggleStress()">
+            ⚡ &nbsp; Stress Test
+          </button>
+          <button class="btn btn-neutral" onclick="haltStress()">
+            ■ &nbsp; Halt
+          </button>
+          <button class="btn btn-danger" onclick="openDeprovisionModal()">
+            ✕ &nbsp; Deprovision
+          </button>
+        </div>
+      </div>
+
+      <!-- Telemetry Log -->
+      <div class="telemetry-wrap">
+        <div class="telemetry-toolbar">
+          <div class="telemetry-dot d-red"></div>
+          <div class="telemetry-dot d-yellow"></div>
+          <div class="telemetry-dot d-green"></div>
+          <span class="telemetry-title">SYSTEM_LOG — LIVE OUTPUT</span>
+          <button
+            class="telemetry-clear"
+            onclick="document.getElementById('telemetry').innerHTML = ''"
+            >Clear</button
+          >
+        </div>
+        <div id="telemetry"></div>
+      </div>
+    </div>
+
+    <!-- ══ CONFIRM MODAL ══ -->
+    <div class="modal-overlay" id="deprovisionModal">
+      <div class="modal">
+        <div class="modal-title">⚠ CONFIRM DEPROVISIONING</div>
+        <div class="modal-body">
+          This will send a <strong>DELETE</strong> request to the target
+          endpoint. This action may be permanent and cannot be undone.
+          <div class="modal-url" id="modalUrl">—</div>
+        </div>
+        <div class="modal-actions">
+          <button
+            class="btn btn-danger"
+            style="flex: 1"
+            onclick="confirmDeprovision()"
+            >Confirm DELETE</button
+          >
+          <button class="btn btn-neutral" style="flex: 1" onclick="closeModal()"
+            >Cancel</button
+          >
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let stressSession = null;
+      let stats = { sent: 0, ok: 0, fail: 0 };
+
+      const library = {
+        RECON:
+          '{ "type": "RECON", "message": "Endpoint connectivity check. Awaiting response." }',
+        DATA: '{ "type": "DATA",  "message": "Payload delivery sequence initiated." }',
+        END: '{ "type": "END",   "message": "Connection termination signal dispatched." }',
+      };
+
+      // ── HISTORY DB ──
+      function dbPush(url) {
+        if (!url || !url.startsWith("http")) return;
+        let db = JSON.parse(localStorage.getItem("endpointDB") || "[]");
+        if (!db.includes(url)) {
+          db.unshift(url);
+          if (db.length > 20) db = db.slice(0, 20);
+          localStorage.setItem("endpointDB", JSON.stringify(db));
+          refreshDB();
+        }
+      }
+
+      function dbRemove(url, e) {
+        e.stopPropagation();
+        let db = JSON.parse(localStorage.getItem("endpointDB") || "[]");
+        db = db.filter((u) => u !== url);
+        localStorage.setItem("endpointDB", JSON.stringify(db));
+        refreshDB();
+      }
+
+      function refreshDB() {
+        const list = document.getElementById("endpointHistory");
+        const empty = document.getElementById("historyEmpty");
+        let db = JSON.parse(localStorage.getItem("endpointDB") || "[]");
+
+        if (db.length === 0) {
+          empty.style.display = "";
+          list.querySelectorAll(".history-card").forEach((c) => c.remove());
+          return;
+        }
+        empty.style.display = "none";
+
+        const existing = [...list.querySelectorAll(".history-card")];
+        existing.forEach((c) => c.remove());
+
+        db.forEach((url) => {
+          const card = document.createElement("div");
+          card.className = "history-card";
+          card.innerHTML = `
+                <div class="history-card-url">${url}</div>
+                <div class="history-card-meta">Saved endpoint</div>
+                <button class="history-card-delete" title="Remove">✕</button>
+            `;
+          card.querySelector(".history-card-delete").onclick = (e) =>
+            dbRemove(url, e);
+          card.onclick = () => {
+            document.getElementById("target").value = url;
+          };
+          list.insertBefore(card, empty);
+        });
+      }
+
+      function clearHistory() {
+        localStorage.removeItem("endpointDB");
+        refreshDB();
+        sysLog("LOCAL_DB_WIPED", "warning");
+      }
+
+      // ── LOGGING ──
+      function sysLog(msg, level = "info") {
+        const tel = document.getElementById("telemetry");
+        const ts = new Date().toLocaleTimeString("en-GB", { hour12: false });
+        const levelLabels = {
+          info: "INFO",
+          success: "OK",
+          warning: "WARN",
+          error: "ERR",
+        };
+        tel.innerHTML += `
+            <div class="t-line t-${level}">
+                <span class="t-ts">${ts}</span>
+                <span class="t-lvl">${levelLabels[level] || level}</span>
+                <span class="t-msg">${msg}</span>
+            </div>`;
+        tel.scrollTop = tel.scrollHeight;
+      }
+
+      // ── STATS ──
+      function updateStats() {
+        document.getElementById("statSent").textContent = stats.sent;
+        document.getElementById("statOk").textContent = stats.ok;
+        document.getElementById("statFail").textContent = stats.fail;
+
+        const rate = stats.sent > 0 ? stats.ok / stats.sent : 0;
+        const bar = document.getElementById("meterBar");
+        bar.style.width = rate * 100 + "%";
+        bar.className =
+          "meter-bar" + (rate < 0.7 && stats.sent > 0 ? " hot" : "");
+      }
+
+      function setSessionStatus(state) {
+        const el = document.getElementById("topbarSessionStatus");
+        const map = {
+          idle: { text: "IDLE", cls: "" },
+          active: { text: "STRESS_ACTIVE", cls: "active" },
+          warn: { text: "RATE_LIMITED", cls: "warning" },
+        };
+        const s = map[state] || map.idle;
+        el.textContent = s.text;
+        el.className = s.cls;
+      }
+
+      // ── DISPATCH ──
+      function loadPacket() {
+        const p = document.getElementById("packetType").value;
+        if (library[p]) document.getElementById("body").value = library[p];
+      }
+
+      async function dispatch(method) {
+        const url = document.getElementById("target").value.trim();
+        const msg = document.getElementById("body").value;
+        if (!url) {
+          sysLog("DESTINATION_MISSING — enter target URL", "warning");
+          return false;
+        }
+
+        stats.sent++;
+        updateStats();
+
+        try {
+          const r = await fetch(url, {
+            method,
+            headers: { "Content-Type": "application/json" },
+            body:
+              method !== "GET" && method !== "DELETE"
+                ? JSON.stringify({ content: msg })
+                : null,
+          });
+
+          if (r.ok || r.status === 204) {
+            stats.ok++;
+            updateStats();
+            sysLog(
+              `${method} → ${r.status} ${r.statusText || "OK"}`,
+              "success",
+            );
+            return true;
+          } else if (r.status === 429) {
+            stats.fail++;
+            updateStats();
+            sysLog(`${method} → 429 RATE_LIMITED`, "warning");
+            setSessionStatus("warn");
+            return false;
+          } else {
+            stats.fail++;
+            updateStats();
+            sysLog(`${method} → ${r.status} ${r.statusText}`, "warning");
+            return false;
+          }
+        } catch (e) {
+          stats.fail++;
+          updateStats();
+          sysLog(`NETWORK_IO_EXCEPTION — ${e.message}`, "error");
+          return false;
+        }
+      }
+
+      function toggleStress() {
+        if (stressSession) {
+          haltStress();
+          return;
+        }
+        const speed = Math.max(
+          50,
+          parseInt(document.getElementById("latency").value) || 1000,
+        );
+        stats = { sent: 0, ok: 0, fail: 0 };
+        updateStats();
+        sysLog(`STRESS_SEQUENCE_LIVE — interval=${speed}ms`, "success");
+        setSessionStatus("active");
+        const btn = document.getElementById("stressBtn");
+        btn.classList.add("live");
+        btn.textContent = "⏸  Pause Test";
+
+        stressSession = setInterval(async () => {
+          const ok = await dispatch("POST");
+          if (!ok && stats.fail > 3) {
+            sysLog("AUTO_HALT — too many failures", "warning");
+            haltStress();
+          }
+        }, speed);
+      }
+
+      function haltStress() {
+        if (!stressSession) return;
+        clearInterval(stressSession);
+        stressSession = null;
+        setSessionStatus("idle");
+        const btn = document.getElementById("stressBtn");
+        btn.classList.remove("live");
+        btn.innerHTML = "⚡ &nbsp; Stress Test";
+        sysLog(
+          `SEQUENCE_HALTED — sent=${stats.sent} ok=${stats.ok} fail=${stats.fail}`,
+          "info",
+        );
+      }
+
+      // ── DEPROVISION MODAL ──
+      function openDeprovisionModal() {
+        const url =
+          document.getElementById("target").value.trim() || "No URL set";
+        document.getElementById("modalUrl").textContent = url;
+        document.getElementById("deprovisionModal").classList.add("open");
+      }
+
+      function closeModal() {
+        document.getElementById("deprovisionModal").classList.remove("open");
+      }
+
+      async function confirmDeprovision() {
+        closeModal();
+        const ok = await dispatch("DELETE");
+        if (ok) sysLog("ENDPOINT_DEPROVISIONED — DELETE accepted", "success");
+      }
+
+      // Close modal on overlay click
+      document
+        .getElementById("deprovisionModal")
+        .addEventListener("click", function (e) {
+          if (e.target === this) closeModal();
+        });
+
+      // Init
+      refreshDB();
+      sysLog("SYSTEM_READY — awaiting target configuration", "info");
+    </script>
+  </body>
+</html>
