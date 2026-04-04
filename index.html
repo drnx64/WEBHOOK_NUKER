@@ -2,29 +2,30 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>SYNDICATE // NETWORK_STRESS_TEST</title>
+    <title>DISCORD // WEBHOOK_MANAGER</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
       rel="stylesheet" />
     <style>
       :root {
-        --bg: #06080c;
-        --surface: #0d1117;
-        --surface-2: #161b22;
-        --surface-3: #1e242d;
-        --border: rgba(255, 255, 255, 0.06);
-        --border-active: rgba(0, 200, 120, 0.5);
-        --primary: #00c878;
-        --primary-glow: rgba(0, 200, 120, 0.15);
-        --accent: #3d8ef8;
-        --warn: #f0a500;
-        --danger: #f04060;
-        --text: #e8edf5;
-        --text-muted: #4a5568;
-        --text-dim: #8892a4;
+        --bg: #050709;
+        --surface: #0c1016;
+        --surface-2: #141a22;
+        --surface-3: #1c2330;
+        --border: rgba(255, 255, 255, 0.055);
+        --border-active: rgba(88, 101, 242, 0.45);
+        --primary: #5865f2; /* Discord Blue */
+        --primary-glow: rgba(88, 101, 242, 0.12);
+        --accent: #4a9fff;
+        --warn: #fee75c;
+        --danger: #ed4245;
+        --text: #dde4f0;
+        --text-muted: #3e4a5c;
+        --text-dim: #7a8898;
         --mono: "IBM Plex Mono", monospace;
         --sans: "Space Grotesk", sans-serif;
+        --radius: 12px;
       }
 
       *,
@@ -40,99 +41,170 @@
         color: var(--text);
         font-family: var(--sans);
         display: grid;
-        grid-template-columns: 260px 1fr;
-        grid-template-rows: 56px 1fr;
+        grid-template-columns: 270px 1fr;
+        grid-template-rows: 52px 1fr;
         height: 100vh;
         overflow: hidden;
       }
 
-      /* ══ TOPBAR ══ */
+      /* TOPBAR */
       .topbar {
         grid-column: 1 / -1;
         display: flex;
         align-items: center;
-        padding: 0 24px;
+        padding: 0 20px;
         background: var(--surface);
         border-bottom: 1px solid var(--border);
-        gap: 16px;
-        position: relative;
-        z-index: 10;
+        gap: 14px;
+        z-index: 20;
       }
 
-      .topbar-logo {
+      .logo {
         font-family: var(--mono);
-        font-size: 0.7rem;
-        font-weight: 600;
-        letter-spacing: 0.18em;
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.2em;
         color: var(--primary);
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 9px;
       }
 
-      .topbar-logo::before {
-        content: "";
-        display: block;
-        width: 8px;
-        height: 8px;
+      .logo-dot {
+        width: 7px;
+        height: 7px;
         border-radius: 50%;
         background: var(--primary);
-        box-shadow: 0 0 10px var(--primary);
-        animation: pulse 2s ease infinite;
+        box-shadow: 0 0 8px var(--primary);
+        animation: breathe 2.4s ease infinite;
       }
 
-      @keyframes pulse {
+      @keyframes breathe {
         0%,
         100% {
           opacity: 1;
-          box-shadow: 0 0 6px var(--primary);
+          box-shadow: 0 0 5px var(--primary);
         }
         50% {
-          opacity: 0.5;
-          box-shadow: 0 0 18px var(--primary);
+          opacity: 0.4;
+          box-shadow: 0 0 16px var(--primary);
         }
       }
 
       .topbar-sep {
-        height: 20px;
+        height: 18px;
         width: 1px;
         background: var(--border);
-        margin: 0 4px;
       }
 
-      .topbar-badge {
+      .chip {
         font-family: var(--mono);
-        font-size: 0.6rem;
+        font-size: 0.58rem;
         padding: 3px 8px;
-        border-radius: 4px;
+        border-radius: 5px;
         letter-spacing: 0.1em;
         background: var(--surface-3);
         color: var(--text-dim);
         border: 1px solid var(--border);
       }
 
-      .topbar-status {
+      .health-pill {
         margin-left: auto;
-        font-family: var(--mono);
-        font-size: 0.65rem;
-        color: var(--text-muted);
         display: flex;
         align-items: center;
         gap: 8px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 5px 14px 5px 10px;
+        font-family: var(--mono);
+        font-size: 0.62rem;
+        transition: all 0.3s;
       }
 
-      #topbarSessionStatus {
-        color: var(--text-dim);
-        transition: color 0.3s;
+      .health-pill.online {
+        border-color: rgba(88, 101, 242, 0.4);
+        background: rgba(88, 101, 242, 0.07);
       }
-      #topbarSessionStatus.active {
+      .health-pill.offline {
+        border-color: rgba(237, 66, 69, 0.4);
+        background: rgba(237, 66, 69, 0.07);
+      }
+      .health-pill.checking {
+        border-color: rgba(254, 231, 92, 0.3);
+        background: rgba(254, 231, 92, 0.05);
+      }
+
+      .health-indicator {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--text-muted);
+        transition:
+          background 0.3s,
+          box-shadow 0.3s;
+        flex-shrink: 0;
+      }
+
+      .health-pill.online .health-indicator {
+        background: var(--primary);
+        box-shadow: 0 0 8px var(--primary);
+        animation: breathe 2s ease infinite;
+      }
+      .health-pill.offline .health-indicator {
+        background: var(--danger);
+        box-shadow: 0 0 8px var(--danger);
+      }
+      .health-pill.checking .health-indicator {
+        background: var(--warn);
+        animation: breathe 0.6s ease infinite;
+      }
+
+      .health-text {
+        color: var(--text-dim);
+        letter-spacing: 0.08em;
+      }
+      .health-pill.online .health-text {
         color: var(--primary);
       }
-      #topbarSessionStatus.warning {
+      .health-pill.offline .health-text {
+        color: var(--danger);
+      }
+      .health-pill.checking .health-text {
         color: var(--warn);
       }
 
-      /* ══ SIDEBAR ══ */
+      .health-latency {
+        font-size: 0.52rem;
+        color: var(--text-muted);
+        margin-left: 2px;
+      }
+
+      .scan-btn {
+        margin-left: 6px;
+        padding: 4px 10px;
+        background: none;
+        border: 1px solid var(--border);
+        color: var(--text-dim);
+        border-radius: 5px;
+        font-family: var(--mono);
+        font-size: 0.55rem;
+        letter-spacing: 0.08em;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+
+      .scan-btn:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+        background: var(--primary-glow);
+      }
+      .scan-btn:disabled {
+        opacity: 0.3;
+        pointer-events: none;
+      }
+
+      /* SIDEBAR */
       .sidebar {
         background: var(--surface);
         border-right: 1px solid var(--border);
@@ -141,75 +213,86 @@
         overflow: hidden;
       }
 
-      .sidebar-section-label {
+      .sidebar-label {
         font-family: var(--mono);
-        font-size: 0.6rem;
+        font-size: 0.58rem;
         letter-spacing: 0.2em;
         color: var(--text-muted);
-        padding: 18px 18px 10px;
+        padding: 16px 16px 10px;
         text-transform: uppercase;
       }
 
-      #endpointHistory {
+      #webhookHistory {
         flex: 1;
         overflow-y: auto;
-        padding: 0 12px;
+        padding: 0 10px;
         scrollbar-width: thin;
         scrollbar-color: var(--surface-3) transparent;
-      }
-
-      #endpointHistory::-webkit-scrollbar {
-        width: 4px;
-      }
-      #endpointHistory::-webkit-scrollbar-thumb {
-        background: var(--surface-3);
-        border-radius: 2px;
       }
 
       .history-empty {
         text-align: center;
         font-family: var(--mono);
-        font-size: 0.65rem;
+        font-size: 0.63rem;
         color: var(--text-muted);
-        padding: 40px 20px;
-        line-height: 1.8;
+        padding: 36px 18px;
+        line-height: 2;
       }
 
       .history-card {
-        padding: 10px 12px;
+        padding: 9px 10px 9px 28px;
         border-radius: 8px;
-        margin-bottom: 4px;
+        margin-bottom: 3px;
         cursor: pointer;
         border: 1px solid transparent;
-        transition: all 0.2s;
+        transition: all 0.18s;
         position: relative;
-        overflow: hidden;
       }
 
       .history-card:hover {
-        border-color: var(--border-active);
+        border-color: rgba(88, 101, 242, 0.3);
         background: var(--primary-glow);
       }
 
-      .history-card-url {
+      .hcard-dot {
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--text-muted);
+        transition: all 0.3s;
+      }
+
+      .hcard-dot.online {
+        background: var(--primary);
+        box-shadow: 0 0 5px var(--primary);
+      }
+      .hcard-dot.offline {
+        background: var(--danger);
+      }
+
+      .hcard-url {
         font-family: var(--mono);
-        font-size: 0.62rem;
+        font-size: 0.6rem;
         color: var(--text-dim);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
 
-      .history-card-meta {
+      .hcard-meta {
         font-family: var(--mono);
-        font-size: 0.55rem;
+        font-size: 0.52rem;
         color: var(--text-muted);
-        margin-top: 3px;
+        margin-top: 2px;
       }
 
-      .history-card-delete {
+      .hcard-del {
         position: absolute;
-        right: 8px;
+        right: 7px;
         top: 50%;
         transform: translateY(-50%);
         opacity: 0;
@@ -217,17 +300,17 @@
         border: none;
         color: var(--danger);
         cursor: pointer;
-        font-size: 0.7rem;
+        font-size: 0.65rem;
         padding: 2px 4px;
         transition: opacity 0.2s;
       }
 
-      .history-card:hover .history-card-delete {
+      .history-card:hover .hcard-del {
         opacity: 1;
       }
 
       .sidebar-footer {
-        padding: 12px;
+        padding: 10px;
         border-top: 1px solid var(--border);
       }
 
@@ -237,9 +320,9 @@
         background: none;
         border: 1px solid var(--border);
         color: var(--text-muted);
-        border-radius: 6px;
+        border-radius: 7px;
         font-family: var(--mono);
-        font-size: 0.6rem;
+        font-size: 0.58rem;
         letter-spacing: 0.1em;
         cursor: pointer;
         transition: all 0.2s;
@@ -248,76 +331,64 @@
       .sidebar-footer button:hover {
         border-color: var(--danger);
         color: var(--danger);
-        background: rgba(240, 64, 96, 0.05);
+        background: rgba(237, 66, 69, 0.05);
       }
 
-      /* ══ MAIN STAGE ══ */
+      /* STAGE */
       .stage {
         overflow-y: auto;
-        padding: 28px;
+        padding: 24px;
         display: flex;
         flex-direction: column;
-        gap: 20px;
+        gap: 18px;
         scrollbar-width: thin;
         scrollbar-color: var(--surface-3) transparent;
       }
 
-      .stage::-webkit-scrollbar {
-        width: 4px;
-      }
-      .stage::-webkit-scrollbar-thumb {
-        background: var(--surface-3);
-        border-radius: 2px;
-      }
-
-      /* ══ CARDS ══ */
+      /* CARDS */
       .card {
         background: var(--surface);
         border: 1px solid var(--border);
-        border-radius: 14px;
-        padding: 24px;
-        transition: border-color 0.3s;
+        border-radius: var(--radius);
+        padding: 22px;
       }
 
-      .card-header {
+      .card-head {
         display: flex;
         align-items: center;
         gap: 10px;
-        margin-bottom: 22px;
+        margin-bottom: 20px;
       }
 
       .card-icon {
-        width: 28px;
-        height: 28px;
-        border-radius: 8px;
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 0.8rem;
+        font-size: 0.75rem;
       }
 
-      .card-icon.green {
-        background: rgba(0, 200, 120, 0.12);
+      .ci-blue {
+        background: rgba(88, 101, 242, 0.1);
       }
-      .card-icon.blue {
-        background: rgba(61, 142, 248, 0.12);
-      }
-      .card-icon.orange {
-        background: rgba(240, 165, 0, 0.12);
+      .ci-orange {
+        background: rgba(254, 231, 92, 0.1);
       }
 
       .card-title {
         font-family: var(--mono);
-        font-size: 0.65rem;
+        font-size: 0.62rem;
         font-weight: 600;
-        letter-spacing: 0.15em;
+        letter-spacing: 0.16em;
         color: var(--text-dim);
         text-transform: uppercase;
       }
 
-      /* ══ FORM CONTROLS ══ */
+      /* FIELDS */
       .field {
-        margin-bottom: 20px;
+        margin-bottom: 18px;
       }
       .field:last-child {
         margin-bottom: 0;
@@ -325,24 +396,24 @@
 
       .field-label {
         font-family: var(--mono);
-        font-size: 0.58rem;
+        font-size: 0.56rem;
         font-weight: 600;
         text-transform: uppercase;
-        letter-spacing: 0.15em;
+        letter-spacing: 0.16em;
         color: var(--text-muted);
-        margin-bottom: 8px;
+        margin-bottom: 7px;
         display: flex;
         align-items: center;
         gap: 6px;
       }
 
-      .field-label .badge {
-        font-size: 0.5rem;
+      .flabel-badge {
+        font-size: 0.48rem;
         padding: 1px 5px;
         border-radius: 3px;
-        background: rgba(0, 200, 120, 0.1);
+        background: rgba(88, 101, 242, 0.1);
         color: var(--primary);
-        border: 1px solid rgba(0, 200, 120, 0.2);
+        border: 1px solid rgba(88, 101, 242, 0.2);
       }
 
       input[type="text"],
@@ -353,10 +424,10 @@
         background: var(--surface-2);
         border: 1px solid var(--border);
         color: var(--text);
-        padding: 12px 14px;
+        padding: 11px 13px;
         border-radius: 8px;
         font-family: var(--mono);
-        font-size: 0.78rem;
+        font-size: 0.76rem;
         transition:
           border-color 0.2s,
           background 0.2s,
@@ -366,11 +437,10 @@
         appearance: none;
       }
 
-      input[type="text"]:focus,
-      input[type="number"]:focus,
+      input:focus,
       textarea:focus,
       select:focus {
-        border-color: var(--border-active);
+        border-color: rgba(88, 101, 242, 0.5);
         background: var(--surface-3);
         box-shadow: 0 0 0 3px var(--primary-glow);
       }
@@ -379,164 +449,159 @@
         background: var(--surface-2);
       }
 
-      .url-wrapper {
+      .url-row {
         position: relative;
       }
-
-      .url-method-badge {
+      .url-tag {
         position: absolute;
-        left: 14px;
+        left: 12px;
         top: 50%;
         transform: translateY(-50%);
         font-family: var(--mono);
-        font-size: 0.55rem;
-        font-weight: 600;
-        letter-spacing: 0.1em;
+        font-size: 0.52rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
         color: var(--primary);
-        background: rgba(0, 200, 120, 0.1);
-        border: 1px solid rgba(0, 200, 120, 0.2);
-        padding: 2px 6px;
+        background: rgba(88, 101, 242, 0.1);
+        border: 1px solid rgba(88, 101, 242, 0.2);
+        padding: 2px 5px;
         border-radius: 4px;
+        pointer-events: none;
       }
 
       .url-input {
-        padding-left: 60px !important;
+        padding-left: 56px !important;
       }
 
       .two-col {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 16px;
-      }
-      .three-col {
-        display: grid;
-        grid-template-columns: 1fr 1fr 1fr;
-        gap: 12px;
+        gap: 14px;
       }
 
-      /* ══ STRESS METER ══ */
-      .stress-meter {
-        background: var(--surface-2);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 16px;
-        display: flex;
-        align-items: center;
-        gap: 16px;
-        margin-bottom: 20px;
-      }
-
-      .meter-bar-wrap {
-        flex: 1;
-        height: 4px;
-        background: var(--surface-3);
-        border-radius: 2px;
-        overflow: hidden;
-      }
-
-      .meter-bar {
-        height: 100%;
-        width: 0%;
-        background: linear-gradient(90deg, var(--primary), var(--accent));
-        border-radius: 2px;
-        transition:
-          width 0.3s,
-          background 0.3s;
-      }
-
-      .meter-bar.hot {
-        background: linear-gradient(90deg, var(--warn), var(--danger));
-      }
-
-      .meter-stats {
-        display: flex;
-        gap: 20px;
-      }
-
-      .meter-stat {
-        text-align: center;
-      }
-      .meter-stat-val {
-        font-family: var(--mono);
-        font-size: 1rem;
-        font-weight: 600;
-        color: var(--text);
-        line-height: 1;
-      }
-      .meter-stat-key {
-        font-family: var(--mono);
-        font-size: 0.5rem;
-        color: var(--text-muted);
-        letter-spacing: 0.12em;
-        margin-top: 3px;
-      }
-
-      /* ══ BUTTONS ══ */
-      .action-row {
+      /* STATS */
+      .stats-row {
         display: grid;
         grid-template-columns: 1fr 1fr 1fr 1fr;
         gap: 10px;
+        margin-bottom: 16px;
+      }
+
+      .stat-box {
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 14px;
+      }
+
+      .stat-val {
+        font-family: var(--mono);
+        font-size: 1.5rem;
+        font-weight: 700;
+        line-height: 1;
+        color: var(--text);
+      }
+
+      .stat-val.blue {
+        color: var(--primary);
+      }
+      .stat-val.red {
+        color: var(--danger);
+      }
+      .stat-val.orange {
+        color: var(--warn);
+      }
+
+      .stat-key {
+        font-family: var(--mono);
+        font-size: 0.52rem;
+        color: var(--text-muted);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        margin-top: 4px;
+      }
+
+      .prog-wrap {
+        height: 3px;
+        background: var(--surface-3);
+        border-radius: 2px;
+        overflow: hidden;
+        margin-bottom: 16px;
+      }
+
+      .prog-bar {
+        height: 100%;
+        width: 0;
+        background: linear-gradient(90deg, var(--primary), var(--accent));
+        border-radius: 2px;
+        transition:
+          width 0.4s,
+          background 0.3s;
+      }
+
+      .prog-bar.hot {
+        background: linear-gradient(90deg, var(--warn), var(--danger));
+      }
+
+      /* BUTTONS */
+      .action-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
       }
 
       .btn {
-        padding: 12px 10px;
+        padding: 11px 8px;
         border: none;
         border-radius: 8px;
         font-family: var(--mono);
-        font-weight: 600;
-        font-size: 0.65rem;
+        font-weight: 700;
+        font-size: 0.62rem;
         letter-spacing: 0.1em;
         cursor: pointer;
-        transition: all 0.2s;
+        transition: all 0.18s;
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 6px;
-        position: relative;
-        overflow: hidden;
+        gap: 5px;
       }
 
-      .btn::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: white;
-        opacity: 0;
-        transition: opacity 0.1s;
+      .btn:active {
+        transform: scale(0.97);
       }
-
-      .btn:active::after {
-        opacity: 0.08;
+      .btn:disabled {
+        opacity: 0.3;
+        pointer-events: none;
       }
 
       .btn-primary {
         background: var(--primary);
-        color: #000;
+        color: #fff;
       }
       .btn-primary:hover {
-        box-shadow: 0 0 18px rgba(0, 200, 120, 0.4);
+        box-shadow: 0 0 16px rgba(88, 101, 242, 0.45);
       }
 
-      .btn-stress {
+      .btn-spam {
         background: var(--warn);
         color: #000;
       }
-      .btn-stress:hover {
-        box-shadow: 0 0 18px rgba(240, 165, 0, 0.4);
+      .btn-spam:hover {
+        box-shadow: 0 0 16px rgba(254, 231, 92, 0.45);
       }
-      .btn-stress.live {
+      .btn-spam.live {
         background: var(--danger);
         color: #fff;
-        animation: stress-pulse 1s ease infinite;
+        animation: stress-glow 1s ease infinite;
       }
 
-      @keyframes stress-pulse {
+      @keyframes stress-glow {
         0%,
         100% {
-          box-shadow: 0 0 0 0 rgba(240, 64, 96, 0.4);
+          box-shadow: 0 0 0 0 rgba(237, 66, 69, 0);
         }
         50% {
-          box-shadow: 0 0 14px rgba(240, 64, 96, 0.6);
+          box-shadow: 0 0 18px rgba(237, 66, 69, 0.5);
         }
       }
 
@@ -546,71 +611,102 @@
         border: 1px solid var(--border);
       }
       .btn-neutral:hover {
-        border-color: var(--border-active);
+        border-color: rgba(88, 101, 242, 0.3);
         color: var(--text);
       }
 
       .btn-danger {
         background: transparent;
         color: var(--danger);
-        border: 1px solid rgba(240, 64, 96, 0.3);
+        border: 1px solid rgba(237, 66, 69, 0.25);
       }
       .btn-danger:hover {
-        background: rgba(240, 64, 96, 0.08);
+        background: rgba(237, 66, 69, 0.07);
         border-color: var(--danger);
       }
 
-      .btn:disabled {
-        opacity: 0.35;
-        pointer-events: none;
-      }
-
-      /* ══ TELEMETRY ══ */
-      .telemetry-wrap {
-        flex: 1;
+      /* SYSTEM LOG */
+      .log-wrap {
         display: flex;
         flex-direction: column;
       }
 
-      .telemetry-toolbar {
+      .log-toolbar {
         display: flex;
         align-items: center;
-        gap: 8px;
-        padding: 10px 16px;
+        gap: 7px;
+        padding: 9px 14px;
         background: var(--surface-2);
         border: 1px solid var(--border);
         border-bottom: none;
         border-radius: 10px 10px 0 0;
       }
 
-      .telemetry-dot {
-        width: 8px;
-        height: 8px;
+      .tl-dot {
+        width: 7px;
+        height: 7px;
         border-radius: 50%;
       }
+      .tl-dot.r {
+        background: #ff5f57;
+      }
+      .tl-dot.y {
+        background: #febc2e;
+      }
+      .tl-dot.g {
+        background: #28c840;
+      }
 
-      .d-red {
-        background: #f04060;
-      }
-      .d-yellow {
-        background: #f0a500;
-      }
-      .d-green {
-        background: #00c878;
-      }
-
-      .telemetry-title {
+      .log-title {
         font-family: var(--mono);
-        font-size: 0.6rem;
+        font-size: 0.58rem;
         color: var(--text-muted);
-        letter-spacing: 0.12em;
-        margin-left: 4px;
+        letter-spacing: 0.14em;
         flex: 1;
+        margin-left: 4px;
       }
 
-      .telemetry-clear {
+      .log-filter {
+        display: flex;
+        gap: 4px;
+      }
+
+      .filter-btn {
+        padding: 2px 8px;
+        border-radius: 4px;
         font-family: var(--mono);
-        font-size: 0.55rem;
+        font-size: 0.52rem;
+        letter-spacing: 0.08em;
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text-muted);
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+
+      .filter-btn.f-active-all {
+        border-color: var(--text-dim);
+        color: var(--text-dim);
+      }
+      .filter-btn.f-active-ok {
+        border-color: var(--primary);
+        color: var(--primary);
+        background: rgba(88, 101, 242, 0.08);
+      }
+      .filter-btn.f-active-warn {
+        border-color: var(--warn);
+        color: var(--warn);
+        background: rgba(254, 231, 92, 0.08);
+      }
+      .filter-btn.f-active-err {
+        border-color: var(--danger);
+        color: var(--danger);
+        background: rgba(237, 66, 69, 0.08);
+      }
+
+      .log-clear {
+        font-family: var(--mono);
+        font-size: 0.52rem;
         color: var(--text-muted);
         background: none;
         border: none;
@@ -620,77 +716,139 @@
         transition: all 0.2s;
       }
 
-      .telemetry-clear:hover {
+      .log-clear:hover {
         background: var(--surface-3);
         color: var(--text-dim);
       }
 
       #telemetry {
-        background: #010204;
+        background: #020509;
         border: 1px solid var(--border);
         border-radius: 0 0 10px 10px;
-        padding: 16px;
-        height: 230px;
+        padding: 10px 12px;
+        height: 240px;
         overflow-y: auto;
         font-family: var(--mono);
-        font-size: 0.73rem;
-        line-height: 1.7;
         scrollbar-width: thin;
         scrollbar-color: var(--surface-3) transparent;
       }
 
-      #telemetry::-webkit-scrollbar {
-        width: 4px;
-      }
-      #telemetry::-webkit-scrollbar-thumb {
-        background: var(--surface-3);
-      }
-
-      .t-line {
+      /* LOG ENTRY */
+      .log-entry {
         display: flex;
+        align-items: baseline;
         gap: 10px;
-      }
-      .t-ts {
-        color: var(--text-muted);
-        min-width: 70px;
-      }
-      .t-lvl {
-        min-width: 50px;
-        font-weight: 600;
+        padding: 5px 8px;
+        border-radius: 6px;
+        margin-bottom: 2px;
+        font-size: 0.72rem;
+        line-height: 1.45;
+        transition: background 0.1s;
+        border-left: 3px solid transparent;
       }
 
-      .t-info .t-lvl {
-        color: #4a7ab5;
+      .log-entry:hover {
+        background: rgba(255, 255, 255, 0.025);
       }
-      .t-success .t-lvl {
+
+      .le-ts {
+        font-size: 0.58rem;
+        color: var(--text-muted);
+        white-space: nowrap;
+        min-width: 62px;
+      }
+
+      .le-level {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.5rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        padding: 2px 7px;
+        border-radius: 4px;
+        white-space: nowrap;
+        min-width: 42px;
+      }
+
+      .le-msg {
+        flex: 1;
+        word-break: break-word;
+      }
+
+      /* level-specific styling */
+      .ll-info {
+        border-left-color: var(--accent);
+      }
+      .ll-info .le-level {
+        background: rgba(74, 159, 255, 0.14);
+        color: var(--accent);
+      }
+      .ll-info .le-msg {
+        color: #5d7fa8;
+      }
+
+      .ll-success {
+        border-left-color: var(--primary);
+      }
+      .ll-success .le-level {
+        background: rgba(88, 101, 242, 0.15);
         color: var(--primary);
       }
-      .t-success .t-msg {
-        color: rgba(0, 200, 120, 0.7);
-      }
-      .t-warning .t-lvl {
-        color: var(--warn);
-      }
-      .t-warning .t-msg {
-        color: rgba(240, 165, 0, 0.7);
-      }
-      .t-error .t-lvl {
-        color: var(--danger);
-      }
-      .t-error .t-msg {
-        color: rgba(240, 64, 96, 0.7);
+      .ll-success .le-msg {
+        color: #6b77f1;
+        font-weight: 500;
       }
 
-      /* ══ CONFIRM MODAL ══ */
+      .ll-warning {
+        border-left-color: var(--warn);
+      }
+      .ll-warning .le-level {
+        background: rgba(254, 231, 92, 0.14);
+        color: var(--warn);
+      }
+      .ll-warning .le-msg {
+        color: #b1a23e;
+      }
+
+      .ll-error {
+        border-left-color: var(--danger);
+      }
+      .ll-error .le-level {
+        background: rgba(237, 66, 69, 0.15);
+        color: var(--danger);
+      }
+      .ll-error .le-msg {
+        color: #ce5a5c;
+        font-weight: 500;
+      }
+
+      @keyframes row-flash {
+        from {
+          background: rgba(88, 101, 242, 0.08);
+        }
+        to {
+          background: transparent;
+        }
+      }
+
+      .log-entry.new {
+        animation: row-flash 0.7s ease forwards;
+      }
+      .log-entry.hidden {
+        display: none;
+      }
+
+      /* MODAL */
       .modal-overlay {
         display: none;
         position: fixed;
         inset: 0;
-        background: rgba(0, 0, 0, 0.7);
+        background: rgba(0, 0, 0, 0.65);
         z-index: 100;
         align-items: center;
         justify-content: center;
-        backdrop-filter: blur(4px);
+        backdrop-filter: blur(6px);
       }
 
       .modal-overlay.open {
@@ -701,211 +859,226 @@
         background: var(--surface);
         border: 1px solid var(--border);
         border-radius: 14px;
-        padding: 28px;
+        padding: 26px;
         width: 360px;
-        animation: modal-in 0.2s ease;
+        animation: modal-in 0.18s ease;
       }
 
       @keyframes modal-in {
         from {
-          transform: scale(0.95);
+          transform: scale(0.94) translateY(6px);
           opacity: 0;
         }
         to {
-          transform: scale(1);
+          transform: scale(1) translateY(0);
           opacity: 1;
         }
       }
 
       .modal-title {
         font-family: var(--mono);
-        font-size: 0.7rem;
-        font-weight: 600;
+        font-size: 0.68rem;
+        font-weight: 700;
         letter-spacing: 0.15em;
         color: var(--danger);
         margin-bottom: 10px;
       }
 
       .modal-body {
-        font-size: 0.82rem;
+        font-size: 0.8rem;
         color: var(--text-dim);
-        line-height: 1.6;
-        margin-bottom: 22px;
+        line-height: 1.65;
+        margin-bottom: 20px;
       }
 
       .modal-url {
         font-family: var(--mono);
-        font-size: 0.68rem;
+        font-size: 0.65rem;
         color: var(--text);
         background: var(--surface-2);
         padding: 8px 12px;
-        border-radius: 6px;
-        margin-top: 8px;
+        border-radius: 7px;
+        margin-top: 9px;
         overflow-wrap: break-word;
       }
 
       .modal-actions {
         display: flex;
-        gap: 10px;
-      }
-
-      /* Scrollbar global */
-      .stage::-webkit-scrollbar {
-        width: 4px;
+        gap: 8px;
       }
     </style>
   </head>
   <body>
-    <!-- ══ TOPBAR ══ -->
     <div class="topbar">
-      <div class="topbar-logo">SYNDICATE</div>
-      <div class="topbar-sep"></div>
-      <span class="topbar-badge">NETWORK_STRESS_TEST</span>
-      <span class="topbar-badge">v2.0</span>
-      <div class="topbar-status">
-        SESSION &nbsp;<span id="topbarSessionStatus">IDLE</span>
+      <div class="logo">
+        <div class="logo-dot"></div>
+        DISCORD_OPS
       </div>
+      <div class="topbar-sep"></div>
+      <span class="chip">WEBHOOK_MANAGER</span>
+      <span class="chip">v3.0</span>
+
+      <div class="health-pill" id="healthPill">
+        <div class="health-indicator"></div>
+        <span class="health-text" id="healthText">NO WEBHOOK</span>
+        <span class="health-latency" id="healthLatency"></span>
+      </div>
+      <button class="scan-btn" id="scanBtn" onclick="runScan()"
+        >⟳ REFRESH</button
+      >
     </div>
 
-    <!-- ══ SIDEBAR ══ -->
     <div class="sidebar">
-      <div class="sidebar-section-label">Endpoint Recon</div>
-      <div id="endpointHistory">
-        <div class="history-empty" id="historyEmpty">
-          No endpoints logged.<br />Enter a URL to begin.
-        </div>
+      <div class="sidebar-label">Saved Webhooks</div>
+      <div id="webhookHistory">
+        <div class="history-empty" id="historyEmpty"
+          >No webhooks saved.<br />Enter a URL to log it.</div
+        >
       </div>
       <div class="sidebar-footer">
-        <button onclick="clearHistory()">⌫ &nbsp; WIPE LOCAL DB</button>
+        <button onclick="clearHistory()">⌫ &nbsp; WIPE DATABASE</button>
       </div>
     </div>
 
-    <!-- ══ MAIN STAGE ══ -->
     <div class="stage">
-      <!-- Target Config -->
       <div class="card">
-        <div class="card-header">
-          <div class="card-icon green">🎯</div>
-          <span class="card-title">Target Configuration</span>
+        <div class="card-head">
+          <div class="card-icon ci-blue">🎯</div>
+          <span class="card-title">Target Webhook</span>
         </div>
 
         <div class="field">
           <div class="field-label">
-            Destination Endpoint
-            <span class="badge">POST</span>
+            Webhook URL
+            <span class="flabel-badge">AUTH_OK</span>
           </div>
-          <div class="url-wrapper">
-            <span class="url-method-badge">URL</span>
+          <div class="url-row">
+            <span class="url-tag">URL</span>
             <input
               type="text"
               id="target"
               class="url-input"
-              placeholder="https://hooks.example.com/..."
-              oninput="dbPush(this.value)" />
+              placeholder="https://discord.com/api/webhooks/..."
+              oninput="onUrlChange(this.value)" />
           </div>
         </div>
 
         <div class="two-col">
           <div class="field">
-            <div class="field-label">Traffic Preset</div>
+            <div class="field-label">Message Preset</div>
             <select id="packetType" onchange="loadPacket()">
               <option value="">— Custom Body —</option>
-              <option value="RECON">Network Handshake</option>
-              <option value="DATA">Payload Delivery</option>
-              <option value="END">Connection Termination</option>
+              <option value="RECON">Connection Check</option>
+              <option value="DATA">Credential Drop</option>
+              <option value="END">Final Signal</option>
             </select>
           </div>
           <div class="field">
-            <div class="field-label">Request Interval (ms)</div>
+            <div class="field-label">Spam Delay (ms)</div>
             <input type="number" id="latency" value="1000" min="50" />
           </div>
         </div>
 
         <div class="field">
-          <div class="field-label">Request Body</div>
-          <textarea id="body" rows="4">
-{ "status": "INIT", "sequence": 0 }</textarea
-          >
+          <div class="field-label">JSON Data Payload</div>
+          <textarea id="body" rows="3">{ "content": "Hello World!" }</textarea>
         </div>
       </div>
 
-      <!-- Stress Stats -->
       <div class="card">
-        <div class="card-header">
-          <div class="card-icon orange">📡</div>
-          <span class="card-title">Session Telemetry</span>
+        <div class="card-head">
+          <div class="card-icon ci-orange">📡</div>
+          <span class="card-title">Transmission Stats</span>
         </div>
 
-        <div class="stress-meter">
-          <div class="meter-bar-wrap">
-            <div class="meter-bar" id="meterBar"></div>
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-val" id="statSent">0</div>
+            <div class="stat-key">Total</div>
           </div>
-          <div class="meter-stats">
-            <div class="meter-stat">
-              <div class="meter-stat-val" id="statSent">0</div>
-              <div class="meter-stat-key">SENT</div>
-            </div>
-            <div class="meter-stat">
-              <div class="meter-stat-val" id="statOk">0</div>
-              <div class="meter-stat-key">OK</div>
-            </div>
-            <div class="meter-stat">
-              <div class="meter-stat-val" id="statFail">0</div>
-              <div class="meter-stat-key">FAIL</div>
-            </div>
+          <div class="stat-box">
+            <div class="stat-val blue" id="statOk">0</div>
+            <div class="stat-key">Success</div>
           </div>
+          <div class="stat-box">
+            <div class="stat-val red" id="statFail">0</div>
+            <div class="stat-key">Blocked</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val orange" id="statRate">—</div>
+            <div class="stat-key">Delivery %</div>
+          </div>
+        </div>
+
+        <div class="prog-wrap">
+          <div class="prog-bar" id="progBar"></div>
         </div>
 
         <div class="action-row">
-          <button class="btn btn-primary" onclick="dispatch('POST')">
-            ▶ &nbsp; Single Fire
-          </button>
-          <button
-            class="btn btn-stress"
-            id="stressBtn"
-            onclick="toggleStress()">
-            ⚡ &nbsp; Stress Test
-          </button>
-          <button class="btn btn-neutral" onclick="haltStress()">
-            ■ &nbsp; Halt
-          </button>
-          <button class="btn btn-danger" onclick="openDeprovisionModal()">
-            ✕ &nbsp; Deprovision
-          </button>
+          <button class="btn btn-primary" onclick="dispatch('POST')"
+            >▶ Send Once</button
+          >
+          <button class="btn btn-spam" id="spamBtn" onclick="toggleSpam()"
+            >⚡ Start Spam</button
+          >
+          <button class="btn btn-neutral" onclick="haltSpam()">■ Stop</button>
+          <button class="btn btn-danger" onclick="openModal()"
+            >✕ Delete Webhook</button
+          >
         </div>
       </div>
 
-      <!-- Telemetry Log -->
-      <div class="telemetry-wrap">
-        <div class="telemetry-toolbar">
-          <div class="telemetry-dot d-red"></div>
-          <div class="telemetry-dot d-yellow"></div>
-          <div class="telemetry-dot d-green"></div>
-          <span class="telemetry-title">SYSTEM_LOG — LIVE OUTPUT</span>
-          <button
-            class="telemetry-clear"
-            onclick="document.getElementById('telemetry').innerHTML = ''"
-            >Clear</button
-          >
+      <div class="log-wrap">
+        <div class="log-toolbar">
+          <div class="tl-dot r"></div>
+          <div class="tl-dot y"></div>
+          <div class="tl-dot g"></div>
+          <span class="log-title">TRANSMISSION LOG</span>
+          <div class="log-filter">
+            <button
+              class="filter-btn f-active-all"
+              data-filter="all"
+              onclick="setFilter('all', this)"
+              >ALL</button
+            >
+            <button
+              class="filter-btn"
+              data-filter="success"
+              onclick="setFilter('success', this)"
+              >OK</button
+            >
+            <button
+              class="filter-btn"
+              data-filter="warning"
+              onclick="setFilter('warning', this)"
+              >WARN</button
+            >
+            <button
+              class="filter-btn"
+              data-filter="error"
+              onclick="setFilter('error', this)"
+              >ERR</button
+            >
+          </div>
+          <button class="log-clear" onclick="clearLog()">Clear</button>
         </div>
         <div id="telemetry"></div>
       </div>
     </div>
 
-    <!-- ══ CONFIRM MODAL ══ -->
-    <div class="modal-overlay" id="deprovisionModal">
+    <div class="modal-overlay" id="deleteModal">
       <div class="modal">
-        <div class="modal-title">⚠ CONFIRM DEPROVISIONING</div>
+        <div class="modal-title">⚠ PERMANENT DELETION</div>
         <div class="modal-body">
-          This will send a <strong>DELETE</strong> request to the target
-          endpoint. This action may be permanent and cannot be undone.
+          This will fire a <strong>DELETE</strong> request. The webhook will be
+          removed from Discord permanently.
           <div class="modal-url" id="modalUrl">—</div>
         </div>
         <div class="modal-actions">
           <button
             class="btn btn-danger"
             style="flex: 1"
-            onclick="confirmDeprovision()"
+            onclick="confirmDelete()"
             >Confirm DELETE</button
           >
           <button class="btn btn-neutral" style="flex: 1" onclick="closeModal()"
@@ -916,129 +1089,234 @@
     </div>
 
     <script>
-      let stressSession = null;
+      let spamSession = null;
+      let autoScanTimer = null;
+      let currentFilter = "all";
       let stats = { sent: 0, ok: 0, fail: 0 };
 
-      const library = {
-        RECON:
-          '{ "type": "RECON", "message": "Endpoint connectivity check. Awaiting response." }',
-        DATA: '{ "type": "DATA",  "message": "Payload delivery sequence initiated." }',
-        END: '{ "type": "END",   "message": "Connection termination signal dispatched." }',
+      const PRESETS = {
+        RECON: '{ "content": "📡 Webhook connection established." }',
+        DATA: '{ "content": "💰 Exfiltrated data received." }',
+        END: '{ "content": "💀 Final signal sent. Burning bridge." }',
       };
 
-      // ── HISTORY DB ──
-      function dbPush(url) {
-        if (!url || !url.startsWith("http")) return;
-        let db = JSON.parse(localStorage.getItem("endpointDB") || "[]");
-        if (!db.includes(url)) {
-          db.unshift(url);
-          if (db.length > 20) db = db.slice(0, 20);
-          localStorage.setItem("endpointDB", JSON.stringify(db));
-          refreshDB();
+      /* ── WEBHOOK PROBE ── */
+      async function runScan() {
+        const url = document.getElementById("target").value.trim();
+        if (!url || !url.startsWith("https://discord.com/api/webhooks/")) {
+          setHealth("unknown");
+          sysLog("Invalid Discord URL — Enter a real webhook link", "error");
+          return;
         }
+
+        setHealth("checking");
+        document.getElementById("scanBtn").disabled = true;
+        sysLog(`Probing webhook — ${url}`, "info");
+
+        const t0 = performance.now();
+        try {
+          const r = await fetch(url, {
+            method: "GET",
+            signal: AbortSignal.timeout(6000),
+          });
+          const ms = Math.round(performance.now() - t0);
+          const s = r.status;
+
+          if (r.ok) {
+            setHealth("online", ms, s);
+            sysLog(`Webhook is LIVE — Response received in ${ms}ms`, "success");
+          } else if (s === 404) {
+            setHealth("offline");
+            sysLog(
+              `Webhook is DEAD — This link has been deleted or is invalid (404)`,
+              "error",
+            );
+          } else if (s === 401) {
+            setHealth("offline");
+            sysLog(
+              `Unauthorized — Token is invalid or the webhook was removed (401)`,
+              "error",
+            );
+          } else if (s === 429) {
+            setHealth("checking");
+            sysLog(
+              `Rate Limited — Discord is blocking requests momentarily (429)`,
+              "warning",
+            );
+          } else {
+            setHealth("unknown");
+            sysLog(
+              `Discord returned status ${s} — Check URL configuration`,
+              "warning",
+            );
+          }
+        } catch (e) {
+          setHealth("offline");
+          sysLog(
+            `Connection Failed — Could not reach Discord servers (${e.message})`,
+            "error",
+          );
+        }
+
+        document.getElementById("scanBtn").disabled = false;
+        scheduleAutoScan();
+      }
+
+      function setHealth(state, ms, status) {
+        const pill = document.getElementById("healthPill");
+        const text = document.getElementById("healthText");
+        const lat = document.getElementById("healthLatency");
+        pill.className = "health-pill " + (state === "unknown" ? "" : state);
+        const labels = {
+          online: "ONLINE",
+          offline: "OFFLINE",
+          checking: "PROBING…",
+          unknown: "NO WEBHOOK",
+        };
+        text.textContent = labels[state] || "UNKNOWN";
+        lat.textContent = ms !== undefined ? `· ${ms}ms` : "";
+      }
+
+      function scheduleAutoScan() {
+        clearTimeout(autoScanTimer);
+        const url = document.getElementById("target").value.trim();
+        if (url.startsWith("https://"))
+          autoScanTimer = setTimeout(runScan, 30000);
+      }
+
+      function onUrlChange(val) {
+        dbPush(val);
+        clearTimeout(autoScanTimer);
+        clearTimeout(window._scanDebounce);
+        setHealth("unknown");
+        if (val.startsWith("https://")) {
+          window._scanDebounce = setTimeout(runScan, 1400);
+        }
+      }
+
+      /* ── HISTORY DB ── */
+      function dbPush(url) {
+        if (!url || !url.startsWith("https://")) return;
+        let db = JSON.parse(localStorage.getItem("webhookDB") || "[]");
+        db = db.filter((u) => u !== url);
+        db.unshift(url);
+        if (db.length > 20) db = db.slice(0, 20);
+        localStorage.setItem("webhookDB", JSON.stringify(db));
+        refreshDB();
       }
 
       function dbRemove(url, e) {
         e.stopPropagation();
-        let db = JSON.parse(localStorage.getItem("endpointDB") || "[]");
+        let db = JSON.parse(localStorage.getItem("webhookDB") || "[]");
         db = db.filter((u) => u !== url);
-        localStorage.setItem("endpointDB", JSON.stringify(db));
+        localStorage.setItem("webhookDB", JSON.stringify(db));
         refreshDB();
       }
 
       function refreshDB() {
-        const list = document.getElementById("endpointHistory");
+        const list = document.getElementById("webhookHistory");
         const empty = document.getElementById("historyEmpty");
-        let db = JSON.parse(localStorage.getItem("endpointDB") || "[]");
-
-        if (db.length === 0) {
-          empty.style.display = "";
-          list.querySelectorAll(".history-card").forEach((c) => c.remove());
-          return;
-        }
-        empty.style.display = "none";
-
-        const existing = [...list.querySelectorAll(".history-card")];
-        existing.forEach((c) => c.remove());
-
+        let db = JSON.parse(localStorage.getItem("webhookDB") || "[]");
+        list.querySelectorAll(".history-card").forEach((c) => c.remove());
+        empty.style.display = db.length ? "none" : "";
         db.forEach((url) => {
           const card = document.createElement("div");
           card.className = "history-card";
           card.innerHTML = `
-                <div class="history-card-url">${url}</div>
-                <div class="history-card-meta">Saved endpoint</div>
-                <button class="history-card-delete" title="Remove">✕</button>
-            `;
-          card.querySelector(".history-card-delete").onclick = (e) =>
-            dbRemove(url, e);
+                <div class="hcard-dot"></div>
+                <div class="hcard-url">${url}</div>
+                <div class="hcard-meta">logged webhook</div>
+                <button class="hcard-del">✕</button>`;
+          card.querySelector(".hcard-del").onclick = (e) => dbRemove(url, e);
           card.onclick = () => {
             document.getElementById("target").value = url;
+            onUrlChange(url);
           };
           list.insertBefore(card, empty);
         });
       }
 
       function clearHistory() {
-        localStorage.removeItem("endpointDB");
+        localStorage.removeItem("webhookDB");
         refreshDB();
-        sysLog("LOCAL_DB_WIPED", "warning");
+        sysLog("Local webhook database wiped", "warning");
       }
 
-      // ── LOGGING ──
+      /* ── SYSTEM LOG ── */
+      const LEVEL_META = {
+        info: { label: "INFO", cls: "ll-info" },
+        success: { label: "SENT", cls: "ll-success" },
+        warning: { label: "LIMIT", cls: "ll-warning" },
+        error: { label: "DEAD", cls: "ll-error" },
+      };
+
       function sysLog(msg, level = "info") {
         const tel = document.getElementById("telemetry");
         const ts = new Date().toLocaleTimeString("en-GB", { hour12: false });
-        const levelLabels = {
-          info: "INFO",
-          success: "OK",
-          warning: "WARN",
-          error: "ERR",
-        };
-        tel.innerHTML += `
-            <div class="t-line t-${level}">
-                <span class="t-ts">${ts}</span>
-                <span class="t-lvl">${levelLabels[level] || level}</span>
-                <span class="t-msg">${msg}</span>
-            </div>`;
+        const meta = LEVEL_META[level] || LEVEL_META.info;
+        const row = document.createElement("div");
+        row.className = `log-entry ${meta.cls} new`;
+        row.dataset.level = level;
+        row.innerHTML = `
+            <span class="le-ts">${ts}</span>
+            <span class="le-level">${meta.label}</span>
+            <span class="le-msg">${msg}</span>`;
+        if (currentFilter !== "all" && level !== currentFilter)
+          row.classList.add("hidden");
+        tel.appendChild(row);
         tel.scrollTop = tel.scrollHeight;
+        setTimeout(() => row.classList.remove("new"), 800);
       }
 
-      // ── STATS ──
+      function setFilter(f, btn) {
+        currentFilter = f;
+        document
+          .querySelectorAll(".filter-btn")
+          .forEach((b) => (b.className = "filter-btn"));
+        const map = {
+          all: "f-active-all",
+          success: "f-active-ok",
+          warning: "f-active-warn",
+          error: "f-active-err",
+        };
+        btn.classList.add(map[f] || "f-active-all");
+        document.querySelectorAll(".log-entry").forEach((row) => {
+          row.classList.toggle(
+            "hidden",
+            f !== "all" && row.dataset.level !== f,
+          );
+        });
+      }
+
+      function clearLog() {
+        document.getElementById("telemetry").innerHTML = "";
+      }
+
+      /* ── STATS ── */
       function updateStats() {
         document.getElementById("statSent").textContent = stats.sent;
         document.getElementById("statOk").textContent = stats.ok;
         document.getElementById("statFail").textContent = stats.fail;
-
-        const rate = stats.sent > 0 ? stats.ok / stats.sent : 0;
-        const bar = document.getElementById("meterBar");
-        bar.style.width = rate * 100 + "%";
-        bar.className =
-          "meter-bar" + (rate < 0.7 && stats.sent > 0 ? " hot" : "");
+        const pct =
+          stats.sent > 0 ? Math.round((stats.ok / stats.sent) * 100) : null;
+        document.getElementById("statRate").textContent =
+          pct !== null ? pct + "%" : "—";
+        const bar = document.getElementById("progBar");
+        bar.style.width = (pct ?? 0) + "%";
+        bar.className = "prog-bar" + (pct !== null && pct < 70 ? " hot" : "");
       }
 
-      function setSessionStatus(state) {
-        const el = document.getElementById("topbarSessionStatus");
-        const map = {
-          idle: { text: "IDLE", cls: "" },
-          active: { text: "STRESS_ACTIVE", cls: "active" },
-          warn: { text: "RATE_LIMITED", cls: "warning" },
-        };
-        const s = map[state] || map.idle;
-        el.textContent = s.text;
-        el.className = s.cls;
-      }
-
-      // ── DISPATCH ──
+      /* ── DISPATCH ── */
       function loadPacket() {
         const p = document.getElementById("packetType").value;
-        if (library[p]) document.getElementById("body").value = library[p];
+        if (PRESETS[p]) document.getElementById("body").value = PRESETS[p];
       }
 
       async function dispatch(method) {
         const url = document.getElementById("target").value.trim();
         const msg = document.getElementById("body").value;
         if (!url) {
-          sysLog("DESTINATION_MISSING — enter target URL", "warning");
+          sysLog("Missing URL — Cannot send without a target", "error");
           return false;
         }
 
@@ -1049,108 +1327,118 @@
           const r = await fetch(url, {
             method,
             headers: { "Content-Type": "application/json" },
-            body:
-              method !== "GET" && method !== "DELETE"
-                ? JSON.stringify({ content: msg })
-                : null,
+            body: method !== "GET" && method !== "DELETE" ? msg : null,
           });
 
           if (r.ok || r.status === 204) {
             stats.ok++;
-            updateStats();
             sysLog(
-              `${method} → ${r.status} ${r.statusText || "OK"}`,
+              `Message delivered — Discord accepted the payload (${r.status})`,
               "success",
             );
+            updateStats();
             return true;
           } else if (r.status === 429) {
             stats.fail++;
+            sysLog(
+              `Spam Blocked — Discord Rate Limit reached (429)`,
+              "warning",
+            );
             updateStats();
-            sysLog(`${method} → 429 RATE_LIMITED`, "warning");
-            setSessionStatus("warn");
+            return false;
+          } else if (r.status === 404) {
+            stats.fail++;
+            sysLog(
+              `Webhook is DEAD — This link has been deleted or is invalid (404)`,
+              "error",
+            );
+            updateStats();
             return false;
           } else {
             stats.fail++;
+            sysLog(
+              `Delivery failed — Server returned error code ${r.status}`,
+              "error",
+            );
             updateStats();
-            sysLog(`${method} → ${r.status} ${r.statusText}`, "warning");
             return false;
           }
         } catch (e) {
           stats.fail++;
+          sysLog(`Network Error — Could not reach Discord servers`, "error");
           updateStats();
-          sysLog(`NETWORK_IO_EXCEPTION — ${e.message}`, "error");
           return false;
         }
       }
 
-      function toggleStress() {
-        if (stressSession) {
-          haltStress();
+      /* ── SPAM LOGIC ── */
+      function toggleSpam() {
+        if (spamSession) {
+          haltSpam();
           return;
         }
-        const speed = Math.max(
+        const ms = Math.max(
           50,
           parseInt(document.getElementById("latency").value) || 1000,
         );
         stats = { sent: 0, ok: 0, fail: 0 };
         updateStats();
-        sysLog(`STRESS_SEQUENCE_LIVE — interval=${speed}ms`, "success");
-        setSessionStatus("active");
-        const btn = document.getElementById("stressBtn");
+        sysLog(`Spam session started — Sending message every ${ms}ms`, "info");
+        const btn = document.getElementById("spamBtn");
         btn.classList.add("live");
-        btn.textContent = "⏸  Pause Test";
-
-        stressSession = setInterval(async () => {
+        btn.textContent = "⏸ Pause Spam";
+        spamSession = setInterval(async () => {
           const ok = await dispatch("POST");
-          if (!ok && stats.fail > 3) {
-            sysLog("AUTO_HALT — too many failures", "warning");
-            haltStress();
+          if (!ok && stats.fail >= 5) {
+            sysLog(
+              "Auto-stopped — Webhook is dead or heavily rate limited",
+              "error",
+            );
+            haltSpam();
           }
-        }, speed);
+        }, ms);
       }
 
-      function haltStress() {
-        if (!stressSession) return;
-        clearInterval(stressSession);
-        stressSession = null;
-        setSessionStatus("idle");
-        const btn = document.getElementById("stressBtn");
+      function haltSpam() {
+        if (!spamSession) return;
+        clearInterval(spamSession);
+        spamSession = null;
+        const btn = document.getElementById("spamBtn");
         btn.classList.remove("live");
-        btn.innerHTML = "⚡ &nbsp; Stress Test";
-        sysLog(
-          `SEQUENCE_HALTED — sent=${stats.sent} ok=${stats.ok} fail=${stats.fail}`,
-          "info",
-        );
+        btn.innerHTML = "⚡ Start Spam";
+        sysLog(`Spam stopped — Processed ${stats.sent} total requests`, "info");
       }
 
-      // ── DEPROVISION MODAL ──
-      function openDeprovisionModal() {
-        const url =
-          document.getElementById("target").value.trim() || "No URL set";
-        document.getElementById("modalUrl").textContent = url;
-        document.getElementById("deprovisionModal").classList.add("open");
+      /* ── DELETE MODAL ── */
+      function openModal() {
+        document.getElementById("modalUrl").textContent =
+          document.getElementById("target").value.trim() || "No target set";
+        document.getElementById("deleteModal").classList.add("open");
       }
 
       function closeModal() {
-        document.getElementById("deprovisionModal").classList.remove("open");
+        document.getElementById("deleteModal").classList.remove("open");
       }
 
-      async function confirmDeprovision() {
+      async function confirmDelete() {
         closeModal();
+        sysLog("Initiating permanent deletion...", "info");
         const ok = await dispatch("DELETE");
-        if (ok) sysLog("ENDPOINT_DEPROVISIONED — DELETE accepted", "success");
+        if (ok) {
+          sysLog("WEBHOOK DELETED — Bridge burned successfully", "success");
+          setHealth("offline");
+        }
       }
 
-      // Close modal on overlay click
       document
-        .getElementById("deprovisionModal")
+        .getElementById("deleteModal")
         .addEventListener("click", function (e) {
           if (e.target === this) closeModal();
         });
 
-      // Init
+      /* ── INIT ── */
       refreshDB();
-      sysLog("SYSTEM_READY — awaiting target configuration", "info");
+      sysLog("Discord Webhook Suite ready", "info");
     </script>
   </body>
 </html>
