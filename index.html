@@ -1,1444 +1,326 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <title>DISCORD // WEBHOOK_MANAGER</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
-      rel="stylesheet" />
-    <style>
-      :root {
-        --bg: #050709;
-        --surface: #0c1016;
-        --surface-2: #141a22;
-        --surface-3: #1c2330;
-        --border: rgba(255, 255, 255, 0.055);
-        --border-active: rgba(88, 101, 242, 0.45);
-        --primary: #5865f2; /* Discord Blue */
-        --primary-glow: rgba(88, 101, 242, 0.12);
-        --accent: #4a9fff;
-        --warn: #fee75c;
-        --danger: #ed4245;
-        --text: #dde4f0;
-        --text-muted: #3e4a5c;
-        --text-dim: #7a8898;
-        --mono: "IBM Plex Mono", monospace;
-        --sans: "Space Grotesk", sans-serif;
-        --radius: 12px;
-      }
-
-      *,
-      *::before,
-      *::after {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-      }
-
-      body {
-        background: var(--bg);
-        color: var(--text);
-        font-family: var(--sans);
-        display: grid;
-        grid-template-columns: 270px 1fr;
-        grid-template-rows: 52px 1fr;
-        height: 100vh;
-        overflow: hidden;
-      }
-
-      /* TOPBAR */
-      .topbar {
-        grid-column: 1 / -1;
-        display: flex;
-        align-items: center;
-        padding: 0 20px;
-        background: var(--surface);
-        border-bottom: 1px solid var(--border);
-        gap: 14px;
-        z-index: 20;
-      }
-
-      .logo {
-        font-family: var(--mono);
-        font-size: 0.68rem;
-        font-weight: 700;
-        letter-spacing: 0.2em;
-        color: var(--primary);
-        display: flex;
-        align-items: center;
-        gap: 9px;
-      }
-
-      .logo-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: var(--primary);
-        box-shadow: 0 0 8px var(--primary);
-        animation: breathe 2.4s ease infinite;
-      }
-
-      @keyframes breathe {
-        0%,
-        100% {
-          opacity: 1;
-          box-shadow: 0 0 5px var(--primary);
-        }
-        50% {
-          opacity: 0.4;
-          box-shadow: 0 0 16px var(--primary);
-        }
-      }
-
-      .topbar-sep {
-        height: 18px;
-        width: 1px;
-        background: var(--border);
-      }
-
-      .chip {
-        font-family: var(--mono);
-        font-size: 0.58rem;
-        padding: 3px 8px;
-        border-radius: 5px;
-        letter-spacing: 0.1em;
-        background: var(--surface-3);
-        color: var(--text-dim);
-        border: 1px solid var(--border);
-      }
-
-      .health-pill {
-        margin-left: auto;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        background: var(--surface-2);
-        border: 1px solid var(--border);
-        border-radius: 20px;
-        padding: 5px 14px 5px 10px;
-        font-family: var(--mono);
-        font-size: 0.62rem;
-        transition: all 0.3s;
-      }
-
-      .health-pill.online {
-        border-color: rgba(88, 101, 242, 0.4);
-        background: rgba(88, 101, 242, 0.07);
-      }
-      .health-pill.offline {
-        border-color: rgba(237, 66, 69, 0.4);
-        background: rgba(237, 66, 69, 0.07);
-      }
-      .health-pill.checking {
-        border-color: rgba(254, 231, 92, 0.3);
-        background: rgba(254, 231, 92, 0.05);
-      }
-
-      .health-indicator {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: var(--text-muted);
-        transition:
-          background 0.3s,
-          box-shadow 0.3s;
-        flex-shrink: 0;
-      }
-
-      .health-pill.online .health-indicator {
-        background: var(--primary);
-        box-shadow: 0 0 8px var(--primary);
-        animation: breathe 2s ease infinite;
-      }
-      .health-pill.offline .health-indicator {
-        background: var(--danger);
-        box-shadow: 0 0 8px var(--danger);
-      }
-      .health-pill.checking .health-indicator {
-        background: var(--warn);
-        animation: breathe 0.6s ease infinite;
-      }
-
-      .health-text {
-        color: var(--text-dim);
-        letter-spacing: 0.08em;
-      }
-      .health-pill.online .health-text {
-        color: var(--primary);
-      }
-      .health-pill.offline .health-text {
-        color: var(--danger);
-      }
-      .health-pill.checking .health-text {
-        color: var(--warn);
-      }
-
-      .health-latency {
-        font-size: 0.52rem;
-        color: var(--text-muted);
-        margin-left: 2px;
-      }
-
-      .scan-btn {
-        margin-left: 6px;
-        padding: 4px 10px;
-        background: none;
-        border: 1px solid var(--border);
-        color: var(--text-dim);
-        border-radius: 5px;
-        font-family: var(--mono);
-        font-size: 0.55rem;
-        letter-spacing: 0.08em;
-        cursor: pointer;
-        transition: all 0.2s;
-      }
-
-      .scan-btn:hover {
-        border-color: var(--primary);
-        color: var(--primary);
-        background: var(--primary-glow);
-      }
-      .scan-btn:disabled {
-        opacity: 0.3;
-        pointer-events: none;
-      }
-
-      /* SIDEBAR */
-      .sidebar {
-        background: var(--surface);
-        border-right: 1px solid var(--border);
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-      }
-
-      .sidebar-label {
-        font-family: var(--mono);
-        font-size: 0.58rem;
-        letter-spacing: 0.2em;
-        color: var(--text-muted);
-        padding: 16px 16px 10px;
-        text-transform: uppercase;
-      }
-
-      #webhookHistory {
-        flex: 1;
-        overflow-y: auto;
-        padding: 0 10px;
-        scrollbar-width: thin;
-        scrollbar-color: var(--surface-3) transparent;
-      }
-
-      .history-empty {
-        text-align: center;
-        font-family: var(--mono);
-        font-size: 0.63rem;
-        color: var(--text-muted);
-        padding: 36px 18px;
-        line-height: 2;
-      }
-
-      .history-card {
-        padding: 9px 10px 9px 28px;
-        border-radius: 8px;
-        margin-bottom: 3px;
-        cursor: pointer;
-        border: 1px solid transparent;
-        transition: all 0.18s;
-        position: relative;
-      }
-
-      .history-card:hover {
-        border-color: rgba(88, 101, 242, 0.3);
-        background: var(--primary-glow);
-      }
-
-      .hcard-dot {
-        position: absolute;
-        left: 10px;
-        top: 50%;
-        transform: translateY(-50%);
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: var(--text-muted);
-        transition: all 0.3s;
-      }
-
-      .hcard-dot.online {
-        background: var(--primary);
-        box-shadow: 0 0 5px var(--primary);
-      }
-      .hcard-dot.offline {
-        background: var(--danger);
-      }
-
-      .hcard-url {
-        font-family: var(--mono);
-        font-size: 0.6rem;
-        color: var(--text-dim);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-
-      .hcard-meta {
-        font-family: var(--mono);
-        font-size: 0.52rem;
-        color: var(--text-muted);
-        margin-top: 2px;
-      }
-
-      .hcard-del {
-        position: absolute;
-        right: 7px;
-        top: 50%;
-        transform: translateY(-50%);
-        opacity: 0;
-        background: none;
-        border: none;
-        color: var(--danger);
-        cursor: pointer;
-        font-size: 0.65rem;
-        padding: 2px 4px;
-        transition: opacity 0.2s;
-      }
-
-      .history-card:hover .hcard-del {
-        opacity: 1;
-      }
-
-      .sidebar-footer {
-        padding: 10px;
-        border-top: 1px solid var(--border);
-      }
-
-      .sidebar-footer button {
-        width: 100%;
-        padding: 8px;
-        background: none;
-        border: 1px solid var(--border);
-        color: var(--text-muted);
-        border-radius: 7px;
-        font-family: var(--mono);
-        font-size: 0.58rem;
-        letter-spacing: 0.1em;
-        cursor: pointer;
-        transition: all 0.2s;
-      }
-
-      .sidebar-footer button:hover {
-        border-color: var(--danger);
-        color: var(--danger);
-        background: rgba(237, 66, 69, 0.05);
-      }
-
-      /* STAGE */
-      .stage {
-        overflow-y: auto;
-        padding: 24px;
-        display: flex;
-        flex-direction: column;
-        gap: 18px;
-        scrollbar-width: thin;
-        scrollbar-color: var(--surface-3) transparent;
-      }
-
-      /* CARDS */
-      .card {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        padding: 22px;
-      }
-
-      .card-head {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin-bottom: 20px;
-      }
-
-      .card-icon {
-        width: 26px;
-        height: 26px;
-        border-radius: 7px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 0.75rem;
-      }
-
-      .ci-blue {
-        background: rgba(88, 101, 242, 0.1);
-      }
-      .ci-orange {
-        background: rgba(254, 231, 92, 0.1);
-      }
-
-      .card-title {
-        font-family: var(--mono);
-        font-size: 0.62rem;
-        font-weight: 600;
-        letter-spacing: 0.16em;
-        color: var(--text-dim);
-        text-transform: uppercase;
-      }
-
-      /* FIELDS */
-      .field {
-        margin-bottom: 18px;
-      }
-      .field:last-child {
-        margin-bottom: 0;
-      }
-
-      .field-label {
-        font-family: var(--mono);
-        font-size: 0.56rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.16em;
-        color: var(--text-muted);
-        margin-bottom: 7px;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
-
-      .flabel-badge {
-        font-size: 0.48rem;
-        padding: 1px 5px;
-        border-radius: 3px;
-        background: rgba(88, 101, 242, 0.1);
-        color: var(--primary);
-        border: 1px solid rgba(88, 101, 242, 0.2);
-      }
-
-      input[type="text"],
-      input[type="number"],
-      textarea,
-      select {
-        width: 100%;
-        background: var(--surface-2);
-        border: 1px solid var(--border);
-        color: var(--text);
-        padding: 11px 13px;
-        border-radius: 8px;
-        font-family: var(--mono);
-        font-size: 0.76rem;
-        transition:
-          border-color 0.2s,
-          background 0.2s,
-          box-shadow 0.2s;
-        outline: none;
-        resize: none;
-        appearance: none;
-      }
-
-      input:focus,
-      textarea:focus,
-      select:focus {
-        border-color: rgba(88, 101, 242, 0.5);
-        background: var(--surface-3);
-        box-shadow: 0 0 0 3px var(--primary-glow);
-      }
-
-      select option {
-        background: var(--surface-2);
-      }
-
-      .url-row {
-        position: relative;
-      }
-      .url-tag {
-        position: absolute;
-        left: 12px;
-        top: 50%;
-        transform: translateY(-50%);
-        font-family: var(--mono);
-        font-size: 0.52rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        color: var(--primary);
-        background: rgba(88, 101, 242, 0.1);
-        border: 1px solid rgba(88, 101, 242, 0.2);
-        padding: 2px 5px;
-        border-radius: 4px;
-        pointer-events: none;
-      }
-
-      .url-input {
-        padding-left: 56px !important;
-      }
-
-      .two-col {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 14px;
-      }
-
-      /* STATS */
-      .stats-row {
-        display: grid;
-        grid-template-columns: 1fr 1fr 1fr 1fr;
-        gap: 10px;
-        margin-bottom: 16px;
-      }
-
-      .stat-box {
-        background: var(--surface-2);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 12px 14px;
-      }
-
-      .stat-val {
-        font-family: var(--mono);
-        font-size: 1.5rem;
-        font-weight: 700;
-        line-height: 1;
-        color: var(--text);
-      }
-
-      .stat-val.blue {
-        color: var(--primary);
-      }
-      .stat-val.red {
-        color: var(--danger);
-      }
-      .stat-val.orange {
-        color: var(--warn);
-      }
-
-      .stat-key {
-        font-family: var(--mono);
-        font-size: 0.52rem;
-        color: var(--text-muted);
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        margin-top: 4px;
-      }
-
-      .prog-wrap {
-        height: 3px;
-        background: var(--surface-3);
-        border-radius: 2px;
-        overflow: hidden;
-        margin-bottom: 16px;
-      }
-
-      .prog-bar {
-        height: 100%;
-        width: 0;
-        background: linear-gradient(90deg, var(--primary), var(--accent));
-        border-radius: 2px;
-        transition:
-          width 0.4s,
-          background 0.3s;
-      }
-
-      .prog-bar.hot {
-        background: linear-gradient(90deg, var(--warn), var(--danger));
-      }
-
-      /* BUTTONS */
-      .action-row {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 8px;
-      }
-
-      .btn {
-        padding: 11px 8px;
-        border: none;
-        border-radius: 8px;
-        font-family: var(--mono);
-        font-weight: 700;
-        font-size: 0.62rem;
-        letter-spacing: 0.1em;
-        cursor: pointer;
-        transition: all 0.18s;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 5px;
-      }
-
-      .btn:active {
-        transform: scale(0.97);
-      }
-      .btn:disabled {
-        opacity: 0.3;
-        pointer-events: none;
-      }
-
-      .btn-primary {
-        background: var(--primary);
-        color: #fff;
-      }
-      .btn-primary:hover {
-        box-shadow: 0 0 16px rgba(88, 101, 242, 0.45);
-      }
-
-      .btn-spam {
-        background: var(--warn);
-        color: #000;
-      }
-      .btn-spam:hover {
-        box-shadow: 0 0 16px rgba(254, 231, 92, 0.45);
-      }
-      .btn-spam.live {
-        background: var(--danger);
-        color: #fff;
-        animation: stress-glow 1s ease infinite;
-      }
-
-      @keyframes stress-glow {
-        0%,
-        100% {
-          box-shadow: 0 0 0 0 rgba(237, 66, 69, 0);
-        }
-        50% {
-          box-shadow: 0 0 18px rgba(237, 66, 69, 0.5);
-        }
-      }
-
-      .btn-neutral {
-        background: var(--surface-3);
-        color: var(--text-dim);
-        border: 1px solid var(--border);
-      }
-      .btn-neutral:hover {
-        border-color: rgba(88, 101, 242, 0.3);
-        color: var(--text);
-      }
-
-      .btn-danger {
-        background: transparent;
-        color: var(--danger);
-        border: 1px solid rgba(237, 66, 69, 0.25);
-      }
-      .btn-danger:hover {
-        background: rgba(237, 66, 69, 0.07);
-        border-color: var(--danger);
-      }
-
-      /* SYSTEM LOG */
-      .log-wrap {
-        display: flex;
-        flex-direction: column;
-      }
-
-      .log-toolbar {
-        display: flex;
-        align-items: center;
-        gap: 7px;
-        padding: 9px 14px;
-        background: var(--surface-2);
-        border: 1px solid var(--border);
-        border-bottom: none;
-        border-radius: 10px 10px 0 0;
-      }
-
-      .tl-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-      }
-      .tl-dot.r {
-        background: #ff5f57;
-      }
-      .tl-dot.y {
-        background: #febc2e;
-      }
-      .tl-dot.g {
-        background: #28c840;
-      }
-
-      .log-title {
-        font-family: var(--mono);
-        font-size: 0.58rem;
-        color: var(--text-muted);
-        letter-spacing: 0.14em;
-        flex: 1;
-        margin-left: 4px;
-      }
-
-      .log-filter {
-        display: flex;
-        gap: 4px;
-      }
-
-      .filter-btn {
-        padding: 2px 8px;
-        border-radius: 4px;
-        font-family: var(--mono);
-        font-size: 0.52rem;
-        letter-spacing: 0.08em;
-        background: transparent;
-        border: 1px solid var(--border);
-        color: var(--text-muted);
-        cursor: pointer;
-        transition: all 0.15s;
-      }
-
-      .filter-btn.f-active-all {
-        border-color: var(--text-dim);
-        color: var(--text-dim);
-      }
-      .filter-btn.f-active-ok {
-        border-color: var(--primary);
-        color: var(--primary);
-        background: rgba(88, 101, 242, 0.08);
-      }
-      .filter-btn.f-active-warn {
-        border-color: var(--warn);
-        color: var(--warn);
-        background: rgba(254, 231, 92, 0.08);
-      }
-      .filter-btn.f-active-err {
-        border-color: var(--danger);
-        color: var(--danger);
-        background: rgba(237, 66, 69, 0.08);
-      }
-
-      .log-clear {
-        font-family: var(--mono);
-        font-size: 0.52rem;
-        color: var(--text-muted);
-        background: none;
-        border: none;
-        cursor: pointer;
-        padding: 3px 8px;
-        border-radius: 4px;
-        transition: all 0.2s;
-      }
-
-      .log-clear:hover {
-        background: var(--surface-3);
-        color: var(--text-dim);
-      }
-
-      #telemetry {
-        background: #020509;
-        border: 1px solid var(--border);
-        border-radius: 0 0 10px 10px;
-        padding: 10px 12px;
-        height: 240px;
-        overflow-y: auto;
-        font-family: var(--mono);
-        scrollbar-width: thin;
-        scrollbar-color: var(--surface-3) transparent;
-      }
-
-      /* LOG ENTRY */
-      .log-entry {
-        display: flex;
-        align-items: baseline;
-        gap: 10px;
-        padding: 5px 8px;
-        border-radius: 6px;
-        margin-bottom: 2px;
-        font-size: 0.72rem;
-        line-height: 1.45;
-        transition: background 0.1s;
-        border-left: 3px solid transparent;
-      }
-
-      .log-entry:hover {
-        background: rgba(255, 255, 255, 0.025);
-      }
-
-      .le-ts {
-        font-size: 0.58rem;
-        color: var(--text-muted);
-        white-space: nowrap;
-        min-width: 62px;
-      }
-
-      .le-level {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 0.5rem;
-        font-weight: 700;
-        letter-spacing: 0.12em;
-        padding: 2px 7px;
-        border-radius: 4px;
-        white-space: nowrap;
-        min-width: 42px;
-      }
-
-      .le-msg {
-        flex: 1;
-        word-break: break-word;
-      }
-
-      /* level-specific styling */
-      .ll-info {
-        border-left-color: var(--accent);
-      }
-      .ll-info .le-level {
-        background: rgba(74, 159, 255, 0.14);
-        color: var(--accent);
-      }
-      .ll-info .le-msg {
-        color: #5d7fa8;
-      }
-
-      .ll-success {
-        border-left-color: var(--primary);
-      }
-      .ll-success .le-level {
-        background: rgba(88, 101, 242, 0.15);
-        color: var(--primary);
-      }
-      .ll-success .le-msg {
-        color: #6b77f1;
-        font-weight: 500;
-      }
-
-      .ll-warning {
-        border-left-color: var(--warn);
-      }
-      .ll-warning .le-level {
-        background: rgba(254, 231, 92, 0.14);
-        color: var(--warn);
-      }
-      .ll-warning .le-msg {
-        color: #b1a23e;
-      }
-
-      .ll-error {
-        border-left-color: var(--danger);
-      }
-      .ll-error .le-level {
-        background: rgba(237, 66, 69, 0.15);
-        color: var(--danger);
-      }
-      .ll-error .le-msg {
-        color: #ce5a5c;
-        font-weight: 500;
-      }
-
-      @keyframes row-flash {
-        from {
-          background: rgba(88, 101, 242, 0.08);
-        }
-        to {
-          background: transparent;
-        }
-      }
-
-      .log-entry.new {
-        animation: row-flash 0.7s ease forwards;
-      }
-      .log-entry.hidden {
-        display: none;
-      }
-
-      /* MODAL */
-      .modal-overlay {
-        display: none;
-        position: fixed;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.65);
-        z-index: 100;
-        align-items: center;
-        justify-content: center;
-        backdrop-filter: blur(6px);
-      }
-
-      .modal-overlay.open {
-        display: flex;
-      }
-
-      .modal {
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 14px;
-        padding: 26px;
-        width: 360px;
-        animation: modal-in 0.18s ease;
-      }
-
-      @keyframes modal-in {
-        from {
-          transform: scale(0.94) translateY(6px);
-          opacity: 0;
-        }
-        to {
-          transform: scale(1) translateY(0);
-          opacity: 1;
-        }
-      }
-
-      .modal-title {
-        font-family: var(--mono);
-        font-size: 0.68rem;
-        font-weight: 700;
-        letter-spacing: 0.15em;
-        color: var(--danger);
-        margin-bottom: 10px;
-      }
-
-      .modal-body {
-        font-size: 0.8rem;
-        color: var(--text-dim);
-        line-height: 1.65;
-        margin-bottom: 20px;
-      }
-
-      .modal-url {
-        font-family: var(--mono);
-        font-size: 0.65rem;
-        color: var(--text);
-        background: var(--surface-2);
-        padding: 8px 12px;
-        border-radius: 7px;
-        margin-top: 9px;
-        overflow-wrap: break-word;
-      }
-
-      .modal-actions {
-        display: flex;
-        gap: 8px;
-      }
-    </style>
-  </head>
-  <body>
-    <div class="topbar">
-      <div class="logo">
-        <div class="logo-dot"></div>
-        DISCORD_OPS
-      </div>
-      <div class="topbar-sep"></div>
-      <span class="chip">WEBHOOK_MANAGER</span>
-      <span class="chip">v3.0</span>
-
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DISCORD // WEBHOOK_MANAGER</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+</head>
+<body>
+
+  <!-- ═══════════ HEADER ═══════════ -->
+  <header class="app-header">
+    <div class="header-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+      DISCORD_OPS
+    </div>
+    <div class="header-sep"></div>
+    <span class="header-chip">WEBHOOK_MANAGER</span>
+    <span class="header-chip">v4.0</span>
+
+    <div class="header-center">
       <div class="health-pill" id="healthPill">
-        <div class="health-indicator"></div>
-        <span class="health-text" id="healthText">NO WEBHOOK</span>
-        <span class="health-latency" id="healthLatency"></span>
-      </div>
-      <button class="scan-btn" id="scanBtn" onclick="runScan()"
-        >⟳ REFRESH</button
-      >
-    </div>
-
-    <div class="sidebar">
-      <div class="sidebar-label">Saved Webhooks</div>
-      <div id="webhookHistory">
-        <div class="history-empty" id="historyEmpty"
-          >No webhooks saved.<br />Enter a URL to log it.</div
-        >
-      </div>
-      <div class="sidebar-footer">
-        <button onclick="clearHistory()">⌫ &nbsp; WIPE DATABASE</button>
+        <div class="health-dot"></div>
+        <span class="health-label" id="healthText">NO WEBHOOK</span>
+        <span class="health-lat" id="healthLatency"></span>
       </div>
     </div>
 
-    <div class="stage">
-      <div class="card">
-        <div class="card-head">
-          <div class="card-icon ci-blue">🎯</div>
-          <span class="card-title">Target Webhook</span>
+    <div class="header-right">
+      <button class="hdr-btn" id="scanBtn" onclick="runScan()" title="Ctrl+Shift+R">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        Probe
+      </button>
+      <button class="hdr-btn" onclick="toggleQuickPresets()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        Presets
+      </button>
+      <button class="hdr-btn" onclick="openPresetManager()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        Custom
+      </button>
+    </div>
+  </header>
+
+  <!-- ═══════════ BODY ═══════════ -->
+  <div class="app-body">
+
+    <!-- ─── LEFT PANEL: Controls ─── -->
+    <section class="panel-left">
+      <div class="panel-scroll">
+
+        <!-- Target -->
+        <div class="sec-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+          Target Webhook
+          <span class="badge badge-primary">AUTH_OK</span>
         </div>
 
-        <div class="field">
-          <div class="field-label">
+        <div class="fld">
+          <div class="fld-label">
             Webhook URL
-            <span class="flabel-badge">AUTH_OK</span>
+            <div class="toggle-group" style="margin-left:auto">
+              <button class="toggle-opt active" id="singleToggle" onclick="setUrlMode('single')">SINGLE</button>
+              <button class="toggle-opt" id="multiToggle" onclick="setUrlMode('multi')">MULTI</button>
+            </div>
           </div>
-          <div class="url-row">
-            <span class="url-tag">URL</span>
-            <input
-              type="text"
-              id="target"
-              class="url-input"
-              placeholder="https://discord.com/api/webhooks/..."
-              oninput="onUrlChange(this.value)" />
+          <div id="singleUrlMode">
+            <div class="url-wrap">
+              <span class="url-tag">URL</span>
+              <input type="text" id="target" class="inp inp-url" placeholder="https://discord.com/api/webhooks/..." oninput="onUrlChange(this.value)" />
+            </div>
           </div>
-        </div>
-
-        <div class="two-col">
-          <div class="field">
-            <div class="field-label">Message Preset</div>
-            <select id="packetType" onchange="loadPacket()">
-              <option value="">— Custom Body —</option>
-              <option value="RECON">Connection Check</option>
-              <option value="DATA">Credential Drop</option>
-              <option value="END">Final Signal</option>
-            </select>
-          </div>
-          <div class="field">
-            <div class="field-label">Spam Delay (ms)</div>
-            <input type="number" id="latency" value="1000" min="50" />
+          <div id="multiUrlMode" style="display:none">
+            <textarea id="multiTarget" class="inp" rows="3" placeholder="One URL per line..."></textarea>
           </div>
         </div>
 
-        <div class="field">
-          <div class="field-label">JSON Data Payload</div>
-          <textarea id="body" rows="3">{ "content": "Hello World!" }</textarea>
+        <!-- History collapsible -->
+        <div class="history-strip" id="historyStrip">
+          <div class="history-head" onclick="toggleHistory()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            Saved Webhooks
+            <span class="count" id="historyCount">0</span>
+          </div>
+          <div class="history-body" id="historyBody">
+            <div style="padding:4px 8px 6px">
+              <input type="text" class="history-search" id="historySearch" placeholder="Search..." oninput="filterHistory(this.value)" />
+            </div>
+            <div id="webhookHistory">
+              <div class="history-empty" id="historyEmpty">No webhooks saved.</div>
+            </div>
+            <div style="display:flex;gap:4px;padding:6px 8px;border-top:1px solid var(--border)">
+              <button class="btn btn-xs btn-ghost btn-full" onclick="importWebhooks()">Import</button>
+              <button class="btn btn-xs btn-ghost btn-full" onclick="exportWebhooks()">Export</button>
+              <button class="btn btn-xs btn-ghost btn-full" onclick="clearHistory()">Wipe</button>
+            </div>
+          </div>
         </div>
+
+        <div class="fld-row">
+          <div class="fld">
+            <div class="fld-label">Delay (ms)</div>
+            <input type="number" id="latency" class="inp" value="1000" min="50" />
+          </div>
+          <div class="fld">
+            <div class="fld-label">Burst</div>
+            <input type="number" id="burstCount" class="inp" value="0" min="0" title="0 = infinite" />
+          </div>
+          <div class="fld">
+            <div class="fld-label">Threads</div>
+            <input type="number" id="threadCount" class="inp" value="1" min="1" max="20" />
+          </div>
+        </div>
+
+        <div class="fld" style="margin-bottom:0">
+          <div style="display:flex;gap:8px;align-items:center">
+            <input type="checkbox" id="scheduledToggle" onchange="toggleScheduled()" />
+            <label for="scheduledToggle" style="font-family:var(--mono);font-size:.55rem;color:var(--text-soft)">Scheduled start</label>
+            <input type="number" id="scheduledDelay" class="inp" value="10" min="1" style="width:60px;padding:5px 6px;font-size:.6rem" disabled />
+            <span style="font-family:var(--mono);font-size:.48rem;color:var(--text-muted)">seconds</span>
+          </div>
+        </div>
+
+        <div class="sec-gap"></div>
+
+        <!-- Payload -->
+        <div class="sec-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          Payload
+          <span class="badge badge-green clickable" onclick="toggleEmbedBuilder()">Embed</span>
+          <span class="badge badge-primary clickable" onclick="toggleQuickPresets()">Browse</span>
+        </div>
+
+        <div class="fld">
+          <div class="fld-label">Preset</div>
+          <select id="packetType" class="inp" onchange="loadPacket()" style="margin-bottom:8px"></select>
+        </div>
+
+        <div class="var-strip">
+          <span class="var-strip-label">Vars:</span>
+          <button class="var-chip" onclick="insertVariable('{{timestamp}}')">{{ts}}</button>
+          <button class="var-chip" onclick="insertVariable('{{random}}')">{{rand}}</button>
+          <button class="var-chip" onclick="insertVariable('{{uuid}}')">{{uuid}}</button>
+          <button class="var-chip" onclick="insertVariable('{{user}}')">{{user}}</button>
+          <button class="var-chip" onclick="insertVariable('{{date}}')">{{date}}</button>
+        </div>
+
+        <div class="fld">
+          <div class="fld-label">JSON Body</div>
+          <textarea id="body" class="inp" rows="4">{ "content": "Hello World!" }</textarea>
+        </div>
+
+        <!-- Embed builder -->
+        <div id="embedBuilder" class="embed-box" style="display:none">
+          <div class="eb-row"><label>Title</label><input type="text" id="ebTitle" placeholder="Embed title" /></div>
+          <div class="eb-row"><label>Desc</label><textarea id="ebDesc" rows="2" placeholder="Embed description"></textarea></div>
+          <div class="eb-row">
+            <label>Color</label>
+            <div style="display:flex;gap:6px;align-items:center">
+              <input type="color" id="ebColor" value="#5865f2" style="width:36px;height:28px;padding:2px" />
+              <span style="font-family:var(--mono);font-size:.5rem;color:var(--text-soft)">#5865F2</span>
+            </div>
+          </div>
+          <div class="eb-row"><label>Footer</label><input type="text" id="ebFooter" placeholder="Footer text" /></div>
+          <div style="font-family:var(--mono);font-size:.52rem;color:var(--text-soft);margin:5px 0 3px;display:flex;align-items:center;gap:6px">
+            Fields
+            <button class="btn btn-xs btn-ghost" onclick="addEmbedField()">+ Add</button>
+          </div>
+          <div id="embedFields"></div>
+          <div style="margin-top:6px;display:flex;gap:6px">
+            <button class="btn btn-sm btn-primary btn-full" onclick="generateEmbed()">Generate</button>
+            <button class="btn btn-sm btn-ghost" onclick="clearEmbed()">Clear</button>
+          </div>
+        </div>
+
+        <!-- Quick presets panel -->
+        <div id="quickPresetPanel" style="display:none">
+          <div class="embed-box" style="padding:4px;max-height:200px;overflow-y:auto">
+            <div class="quick-grid" id="quickPresetList"></div>
+          </div>
+        </div>
+
+        <div class="sec-gap"></div>
+
+        <!-- Send controls -->
+        <div class="sec-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          Send
+        </div>
+
+        <div class="action-bar">
+          <button class="btn btn-primary" onclick="dispatch('POST')" title="Ctrl+Enter">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            Send Once
+          </button>
+          <button class="btn btn-spam" id="spamBtn" onclick="toggleSpam()" title="Ctrl+Shift+S">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>Start Spam</span>
+          </button>
+          <button class="btn btn-ghost" onclick="haltSpam()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+            Stop
+          </button>
+          <button class="btn btn-danger" onclick="openModal()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            Delete
+          </button>
+        </div>
+
       </div>
+    </section>
 
-      <div class="card">
-        <div class="card-head">
-          <div class="card-icon ci-orange">📡</div>
-          <span class="card-title">Transmission Stats</span>
+    <!-- ─── RIGHT PANEL: Monitoring ─── -->
+    <section class="panel-right">
+      <div class="panel-right-scroll">
+
+        <!-- Stats -->
+        <div class="stats-strip">
+          <div class="stat-tile"><div class="stat-num" id="statSent">0</div><div class="stat-lbl">Total</div></div>
+          <div class="stat-tile"><div class="stat-num blue" id="statOk">0</div><div class="stat-lbl">Success</div></div>
+          <div class="stat-tile"><div class="stat-num red" id="statFail">0</div><div class="stat-lbl">Blocked</div></div>
+          <div class="stat-tile"><div class="stat-num gold" id="statRate">—</div><div class="stat-lbl">Delivery %</div></div>
         </div>
 
-        <div class="stats-row">
-          <div class="stat-box">
-            <div class="stat-val" id="statSent">0</div>
-            <div class="stat-key">Total</div>
+        <div class="prog-track"><div class="prog-fill" id="progBar"></div></div>
+
+        <!-- Log -->
+        <div class="log-card">
+          <div class="log-head">
+            <span class="log-head-label">ACTIVITY LOG</span>
+            <div class="log-head-actions">
+              <button class="log-filter active-all" data-filter="all" onclick="setFilter('all',this)">ALL</button>
+              <button class="log-filter" data-filter="success" onclick="setFilter('success',this)">OK</button>
+              <button class="log-filter" data-filter="warning" onclick="setFilter('warning',this)">WARN</button>
+              <button class="log-filter" data-filter="error" onclick="setFilter('error',this)">ERR</button>
+            </div>
+            <button class="log-icon-btn" onclick="exportLog()" title="Export log">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </button>
+            <button class="log-clear-btn" onclick="clearLog()">Clear</button>
           </div>
-          <div class="stat-box">
-            <div class="stat-val blue" id="statOk">0</div>
-            <div class="stat-key">Success</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-val red" id="statFail">0</div>
-            <div class="stat-key">Blocked</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-val orange" id="statRate">—</div>
-            <div class="stat-key">Delivery %</div>
-          </div>
+          <div id="telemetry"></div>
+          <div class="resp-box" id="responseViewer"></div>
         </div>
 
-        <div class="prog-wrap">
-          <div class="prog-bar" id="progBar"></div>
-        </div>
-
-        <div class="action-row">
-          <button class="btn btn-primary" onclick="dispatch('POST')"
-            >▶ Send Once</button
-          >
-          <button class="btn btn-spam" id="spamBtn" onclick="toggleSpam()"
-            >⚡ Start Spam</button
-          >
-          <button class="btn btn-neutral" onclick="haltSpam()">■ Stop</button>
-          <button class="btn btn-danger" onclick="openModal()"
-            >✕ Delete Webhook</button
-          >
-        </div>
       </div>
+    </section>
 
-      <div class="log-wrap">
-        <div class="log-toolbar">
-          <div class="tl-dot r"></div>
-          <div class="tl-dot y"></div>
-          <div class="tl-dot g"></div>
-          <span class="log-title">TRANSMISSION LOG</span>
-          <div class="log-filter">
-            <button
-              class="filter-btn f-active-all"
-              data-filter="all"
-              onclick="setFilter('all', this)"
-              >ALL</button
-            >
-            <button
-              class="filter-btn"
-              data-filter="success"
-              onclick="setFilter('success', this)"
-              >OK</button
-            >
-            <button
-              class="filter-btn"
-              data-filter="warning"
-              onclick="setFilter('warning', this)"
-              >WARN</button
-            >
-            <button
-              class="filter-btn"
-              data-filter="error"
-              onclick="setFilter('error', this)"
-              >ERR</button
-            >
-          </div>
-          <button class="log-clear" onclick="clearLog()">Clear</button>
-        </div>
-        <div id="telemetry"></div>
+  </div>
+
+  <!-- ═══════════ FOOTER ═══════════ -->
+  <footer class="app-footer">
+    <div class="footer-left">
+      <span class="footer-dot"></span>
+      <span id="statusTargets">No target</span>
+      <span class="footer-sep"></span>
+      <span>Mode: <span id="statusMode">SINGLE</span></span>
+    </div>
+    <div class="footer-right">
+      <span><kbd>Ctrl+Enter</kbd> Send</span>
+      <span><kbd>Ctrl+Shift+S</kbd> Spam</span>
+      <span><kbd>Ctrl+Shift+R</kbd> Probe</span>
+      <span><kbd>Esc</kbd> Close</span>
+    </div>
+  </footer>
+
+  <!-- ═══════════ MODALS ═══════════ -->
+
+  <!-- Delete Modal -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal">
+      <div class="modal-title danger">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        PERMANENT DELETION
+      </div>
+      <div class="modal-body">
+        This will fire a <strong>DELETE</strong> request. The webhook will be removed from Discord permanently.
+        <div class="modal-url" id="modalUrl">—</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-danger" onclick="confirmDelete()">Confirm DELETE</button>
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
       </div>
     </div>
+  </div>
 
-    <div class="modal-overlay" id="deleteModal">
-      <div class="modal">
-        <div class="modal-title">⚠ PERMANENT DELETION</div>
-        <div class="modal-body">
-          This will fire a <strong>DELETE</strong> request. The webhook will be
-          removed from Discord permanently.
-          <div class="modal-url" id="modalUrl">—</div>
-        </div>
-        <div class="modal-actions">
-          <button
-            class="btn btn-danger"
-            style="flex: 1"
-            onclick="confirmDelete()"
-            >Confirm DELETE</button
-          >
-          <button class="btn btn-neutral" style="flex: 1" onclick="closeModal()"
-            >Cancel</button
-          >
+  <!-- Preset Modal -->
+  <div class="modal-overlay" id="presetModal">
+    <div class="modal" style="width:420px">
+      <div class="modal-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Custom Presets
+      </div>
+      <div class="modal-body">
+        <div class="preset-list" id="presetList"></div>
+        <div style="border-top:1px solid var(--border);padding-top:10px">
+          <div class="fld-label" style="margin-bottom:5px">New / Edit</div>
+          <input type="text" id="presetNameInput" class="inp" placeholder="Preset name" style="margin-bottom:5px;font-size:.62rem" />
+          <textarea id="presetBodyInput" class="inp" rows="3" placeholder='{ "content": "..." }' style="margin-bottom:6px;font-size:.62rem"></textarea>
+          <button class="btn btn-sm btn-primary btn-full" onclick="savePreset()">+ Save</button>
         </div>
       </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closePresetManager()">Close</button>
+      </div>
     </div>
+  </div>
 
-    <script>
-      let spamSession = null;
-      let autoScanTimer = null;
-      let currentFilter = "all";
-      let stats = { sent: 0, ok: 0, fail: 0 };
+  <!-- ═══════════ TOASTS ═══════════ -->
+  <div class="toast-layer" id="toastLayer"></div>
 
-      const PRESETS = {
-        RECON: '{ "content": "📡 Webhook connection established." }',
-        DATA: '{ "content": "💰 Exfiltrated data received." }',
-        END: '{ "content": "💀 Final signal sent. Burning bridge." }',
-      };
-
-      /* ── WEBHOOK PROBE ── */
-      async function runScan() {
-        const url = document.getElementById("target").value.trim();
-        if (!url || !url.startsWith("https://discord.com/api/webhooks/")) {
-          setHealth("unknown");
-          sysLog("Invalid Discord URL — Enter a real webhook link", "error");
-          return;
-        }
-
-        setHealth("checking");
-        document.getElementById("scanBtn").disabled = true;
-        sysLog(`Probing webhook — ${url}`, "info");
-
-        const t0 = performance.now();
-        try {
-          const r = await fetch(url, {
-            method: "GET",
-            signal: AbortSignal.timeout(6000),
-          });
-          const ms = Math.round(performance.now() - t0);
-          const s = r.status;
-
-          if (r.ok) {
-            setHealth("online", ms, s);
-            sysLog(`Webhook is LIVE — Response received in ${ms}ms`, "success");
-          } else if (s === 404) {
-            setHealth("offline");
-            sysLog(
-              `Webhook is DEAD — This link has been deleted or is invalid (404)`,
-              "error",
-            );
-          } else if (s === 401) {
-            setHealth("offline");
-            sysLog(
-              `Unauthorized — Token is invalid or the webhook was removed (401)`,
-              "error",
-            );
-          } else if (s === 429) {
-            setHealth("checking");
-            sysLog(
-              `Rate Limited — Discord is blocking requests momentarily (429)`,
-              "warning",
-            );
-          } else {
-            setHealth("unknown");
-            sysLog(
-              `Discord returned status ${s} — Check URL configuration`,
-              "warning",
-            );
-          }
-        } catch (e) {
-          setHealth("offline");
-          sysLog(
-            `Connection Failed — Could not reach Discord servers (${e.message})`,
-            "error",
-          );
-        }
-
-        document.getElementById("scanBtn").disabled = false;
-        scheduleAutoScan();
-      }
-
-      function setHealth(state, ms, status) {
-        const pill = document.getElementById("healthPill");
-        const text = document.getElementById("healthText");
-        const lat = document.getElementById("healthLatency");
-        pill.className = "health-pill " + (state === "unknown" ? "" : state);
-        const labels = {
-          online: "ONLINE",
-          offline: "OFFLINE",
-          checking: "PROBING…",
-          unknown: "NO WEBHOOK",
-        };
-        text.textContent = labels[state] || "UNKNOWN";
-        lat.textContent = ms !== undefined ? `· ${ms}ms` : "";
-      }
-
-      function scheduleAutoScan() {
-        clearTimeout(autoScanTimer);
-        const url = document.getElementById("target").value.trim();
-        if (url.startsWith("https://"))
-          autoScanTimer = setTimeout(runScan, 30000);
-      }
-
-      function onUrlChange(val) {
-        dbPush(val);
-        clearTimeout(autoScanTimer);
-        clearTimeout(window._scanDebounce);
-        setHealth("unknown");
-        if (val.startsWith("https://")) {
-          window._scanDebounce = setTimeout(runScan, 1400);
-        }
-      }
-
-      /* ── HISTORY DB ── */
-      function dbPush(url) {
-        if (!url || !url.startsWith("https://")) return;
-        let db = JSON.parse(localStorage.getItem("webhookDB") || "[]");
-        db = db.filter((u) => u !== url);
-        db.unshift(url);
-        if (db.length > 20) db = db.slice(0, 20);
-        localStorage.setItem("webhookDB", JSON.stringify(db));
-        refreshDB();
-      }
-
-      function dbRemove(url, e) {
-        e.stopPropagation();
-        let db = JSON.parse(localStorage.getItem("webhookDB") || "[]");
-        db = db.filter((u) => u !== url);
-        localStorage.setItem("webhookDB", JSON.stringify(db));
-        refreshDB();
-      }
-
-      function refreshDB() {
-        const list = document.getElementById("webhookHistory");
-        const empty = document.getElementById("historyEmpty");
-        let db = JSON.parse(localStorage.getItem("webhookDB") || "[]");
-        list.querySelectorAll(".history-card").forEach((c) => c.remove());
-        empty.style.display = db.length ? "none" : "";
-        db.forEach((url) => {
-          const card = document.createElement("div");
-          card.className = "history-card";
-          card.innerHTML = `
-                <div class="hcard-dot"></div>
-                <div class="hcard-url">${url}</div>
-                <div class="hcard-meta">logged webhook</div>
-                <button class="hcard-del">✕</button>`;
-          card.querySelector(".hcard-del").onclick = (e) => dbRemove(url, e);
-          card.onclick = () => {
-            document.getElementById("target").value = url;
-            onUrlChange(url);
-          };
-          list.insertBefore(card, empty);
-        });
-      }
-
-      function clearHistory() {
-        localStorage.removeItem("webhookDB");
-        refreshDB();
-        sysLog("Local webhook database wiped", "warning");
-      }
-
-      /* ── SYSTEM LOG ── */
-      const LEVEL_META = {
-        info: { label: "INFO", cls: "ll-info" },
-        success: { label: "SENT", cls: "ll-success" },
-        warning: { label: "LIMIT", cls: "ll-warning" },
-        error: { label: "DEAD", cls: "ll-error" },
-      };
-
-      function sysLog(msg, level = "info") {
-        const tel = document.getElementById("telemetry");
-        const ts = new Date().toLocaleTimeString("en-GB", { hour12: false });
-        const meta = LEVEL_META[level] || LEVEL_META.info;
-        const row = document.createElement("div");
-        row.className = `log-entry ${meta.cls} new`;
-        row.dataset.level = level;
-        row.innerHTML = `
-            <span class="le-ts">${ts}</span>
-            <span class="le-level">${meta.label}</span>
-            <span class="le-msg">${msg}</span>`;
-        if (currentFilter !== "all" && level !== currentFilter)
-          row.classList.add("hidden");
-        tel.appendChild(row);
-        tel.scrollTop = tel.scrollHeight;
-        setTimeout(() => row.classList.remove("new"), 800);
-      }
-
-      function setFilter(f, btn) {
-        currentFilter = f;
-        document
-          .querySelectorAll(".filter-btn")
-          .forEach((b) => (b.className = "filter-btn"));
-        const map = {
-          all: "f-active-all",
-          success: "f-active-ok",
-          warning: "f-active-warn",
-          error: "f-active-err",
-        };
-        btn.classList.add(map[f] || "f-active-all");
-        document.querySelectorAll(".log-entry").forEach((row) => {
-          row.classList.toggle(
-            "hidden",
-            f !== "all" && row.dataset.level !== f,
-          );
-        });
-      }
-
-      function clearLog() {
-        document.getElementById("telemetry").innerHTML = "";
-      }
-
-      /* ── STATS ── */
-      function updateStats() {
-        document.getElementById("statSent").textContent = stats.sent;
-        document.getElementById("statOk").textContent = stats.ok;
-        document.getElementById("statFail").textContent = stats.fail;
-        const pct =
-          stats.sent > 0 ? Math.round((stats.ok / stats.sent) * 100) : null;
-        document.getElementById("statRate").textContent =
-          pct !== null ? pct + "%" : "—";
-        const bar = document.getElementById("progBar");
-        bar.style.width = (pct ?? 0) + "%";
-        bar.className = "prog-bar" + (pct !== null && pct < 70 ? " hot" : "");
-      }
-
-      /* ── DISPATCH ── */
-      function loadPacket() {
-        const p = document.getElementById("packetType").value;
-        if (PRESETS[p]) document.getElementById("body").value = PRESETS[p];
-      }
-
-      async function dispatch(method) {
-        const url = document.getElementById("target").value.trim();
-        const msg = document.getElementById("body").value;
-        if (!url) {
-          sysLog("Missing URL — Cannot send without a target", "error");
-          return false;
-        }
-
-        stats.sent++;
-        updateStats();
-
-        try {
-          const r = await fetch(url, {
-            method,
-            headers: { "Content-Type": "application/json" },
-            body: method !== "GET" && method !== "DELETE" ? msg : null,
-          });
-
-          if (r.ok || r.status === 204) {
-            stats.ok++;
-            sysLog(
-              `Message delivered — Discord accepted the payload (${r.status})`,
-              "success",
-            );
-            updateStats();
-            return true;
-          } else if (r.status === 429) {
-            stats.fail++;
-            sysLog(
-              `Spam Blocked — Discord Rate Limit reached (429)`,
-              "warning",
-            );
-            updateStats();
-            return false;
-          } else if (r.status === 404) {
-            stats.fail++;
-            sysLog(
-              `Webhook is DEAD — This link has been deleted or is invalid (404)`,
-              "error",
-            );
-            updateStats();
-            return false;
-          } else {
-            stats.fail++;
-            sysLog(
-              `Delivery failed — Server returned error code ${r.status}`,
-              "error",
-            );
-            updateStats();
-            return false;
-          }
-        } catch (e) {
-          stats.fail++;
-          sysLog(`Network Error — Could not reach Discord servers`, "error");
-          updateStats();
-          return false;
-        }
-      }
-
-      /* ── SPAM LOGIC ── */
-      function toggleSpam() {
-        if (spamSession) {
-          haltSpam();
-          return;
-        }
-        const ms = Math.max(
-          50,
-          parseInt(document.getElementById("latency").value) || 1000,
-        );
-        stats = { sent: 0, ok: 0, fail: 0 };
-        updateStats();
-        sysLog(`Spam session started — Sending message every ${ms}ms`, "info");
-        const btn = document.getElementById("spamBtn");
-        btn.classList.add("live");
-        btn.textContent = "⏸ Pause Spam";
-        spamSession = setInterval(async () => {
-          const ok = await dispatch("POST");
-          if (!ok && stats.fail >= 5) {
-            sysLog(
-              "Auto-stopped — Webhook is dead or heavily rate limited",
-              "error",
-            );
-            haltSpam();
-          }
-        }, ms);
-      }
-
-      function haltSpam() {
-        if (!spamSession) return;
-        clearInterval(spamSession);
-        spamSession = null;
-        const btn = document.getElementById("spamBtn");
-        btn.classList.remove("live");
-        btn.innerHTML = "⚡ Start Spam";
-        sysLog(`Spam stopped — Processed ${stats.sent} total requests`, "info");
-      }
-
-      /* ── DELETE MODAL ── */
-      function openModal() {
-        document.getElementById("modalUrl").textContent =
-          document.getElementById("target").value.trim() || "No target set";
-        document.getElementById("deleteModal").classList.add("open");
-      }
-
-      function closeModal() {
-        document.getElementById("deleteModal").classList.remove("open");
-      }
-
-      async function confirmDelete() {
-        closeModal();
-        sysLog("Initiating permanent deletion...", "info");
-        const ok = await dispatch("DELETE");
-        if (ok) {
-          sysLog("WEBHOOK DELETED — Bridge burned successfully", "success");
-          setHealth("offline");
-        }
-      }
-
-      document
-        .getElementById("deleteModal")
-        .addEventListener("click", function (e) {
-          if (e.target === this) closeModal();
-        });
-
-      /* ── INIT ── */
-      refreshDB();
-      sysLog("Discord Webhook Suite ready", "info");
-    </script>
-  </body>
+  <!-- ═══════════ SCRIPTS ═══════════ -->
+  <script src="js/utils.js"></script>
+  <script src="js/presets.js"></script>
+  <script src="js/probe.js"></script>
+  <script src="js/history.js"></script>
+  <script src="js/log.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/dispatch.js"></script>
+  <script src="js/app.js"></script>
+</body>
 </html>

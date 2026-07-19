@@ -1,0 +1,53 @@
+:root {
+  --bg: #080b12;
+  --surface: #0e131b;
+  --surface-2: #151c26;
+  --surface-3: #1d2635;
+  --glass: rgba(14, 19, 27, 0.88);
+  --glass-border: rgba(255, 255, 255, 0.07);
+  --border: rgba(255, 255, 255, 0.06);
+  --border-active: rgba(255, 255, 255, 0.12);
+  --primary: #5865f2;
+  --primary-hover: #4752c4;
+  --primary-soft: rgba(88, 101, 242, 0.12);
+  --primary-glow: rgba(88, 101, 242, 0.25);
+  --accent: #4a9fff;
+  --warn: #fee75c;
+  --danger: #ed4245;
+  --success: #3ba55c;
+  --text: #e4eaf2;
+  --text-dim: #9aa5b5;
+  --text-muted: #4a5a6e;
+  --text-soft: #6a7a8e;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'Space Grotesk', sans-serif;
+  --r: 10px;
+  --r-sm: 6px;
+  --r-lg: 14px;
+  --shadow: 0 8px 32px rgba(0,0,0,0.5);
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.3);
+  --ease: cubic-bezier(0.16,1,0.3,1);
+  --transition: 0.2s var(--ease);
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;height:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+
+::selection{background:var(--primary);color:#fff}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--surface-3);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+a{color:var(--accent)}
+kbd{padding:2px 6px;background:var(--surface-3);border-radius:4px;border:1px solid var(--border);font-family:var(--mono);font-size:.65rem;color:var(--text-soft)}
+
+.app-header{flex-shrink:0;height:50px}
+.app-body{flex:1;display:flex;overflow:hidden;min-height:0}
+.app-footer{flex-shrink:0;height:30px}
+
+.panel-left{width:420px;min-width:420px;border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.panel-right{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+@media(max-width:960px){.app-body{flex-direction:column}.panel-left{width:100%;min-width:0;border-right:none;border-bottom:1px solid var(--border);max-height:50vh}.panel-right{flex:1;min-height:0}}
+@media(max-width:500px){.panel-left{max-height:40vh}}
